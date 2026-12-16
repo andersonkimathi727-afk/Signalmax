@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Subscriptions - ISP Manager{% endblock %}
+{% block content %}
+<div class="flex justify-between items-center mb-6">
+  <h1 class="text-2xl font-bold">Subscriptions</h1>
+  <a href="/customers" class="bg-blue-600 text-white px-4 py-2 rounded-lg">+ New Subscription</a>
+</div>
+
+<div class="grid grid-cols-3 gap-4 mb-6">
+  <div class="bg-white p-4 rounded-xl shadow"><p class="text-gray-500 text-sm">Active</p><p class="text-2xl font-bold text-green-600">{{ active_count }}</p></div>
+  <div class="bg-white p-4 rounded-xl shadow"><p class="text-gray-500 text-sm">Expired</p><p class="text-2xl font-bold text-red-600">{{ expired_count }}</p></div>
+  <div class="bg-white p-4 rounded-xl shadow"><p class="text-gray-500 text-sm">Expiring Today</p><p class="text-2xl font-bold text-orange-500">{{ expiring_today }}</p></div>
+</div>
+
+<div class="bg-white rounded-xl shadow overflow-x-auto">
+<table class="w-full text-sm">
+  <thead class="bg-gray-50"><tr class="text-left text-gray-500"><th class="p-3">Customer</th><th>Package</th><th>Start</th><th>End</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for sub in subscriptions %}
+  <tr class="border-t">
+    <td class="p-3 font-medium">{{ sub.customer.full_name if sub.customer else 'Unknown' }}<br><span class="text-xs text-gray-400">{{ sub.customer.phone if sub.customer else '' }}</span></td>
+    <td class="p-3">{{ sub.package.name if sub.package else '-' }}</td>
+    <td class="p-3">{{ sub.start_date.strftime('%d %b %Y') if sub.start_date else '-' }}</td>
+    <td class="p-3">{{ sub.end_date.strftime('%d %b %Y') if sub.end_date else '-' }}</td>
+    <td class="p-3">{% if sub.status == 'active' %}<span class="bg-green-100 text-green-700 px-2 py-1 rounded text-xs">Active</span>{% else %}<span class="bg-red-100 text-red-700 px-2 py-1 rounded text-xs">{{ sub.status }}</span>{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5" class="p-6 text-center text-gray-400">No subscriptions yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

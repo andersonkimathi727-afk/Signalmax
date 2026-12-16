@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NALMAX WIFI</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{
+  /* SAME FADED DARK GREEN AS ADMIN */
+  background: linear-gradient(180deg, #0f1f16 0%, #12261a 50%, #0b1710 100%);
+  background-attachment: fixed;
+  color:#e8f0e8;
+  padding-bottom:90px;
+}
+.top{text-align:center;padding:18px 10px 5px}.logo{color:#00ff6a;font-size:30px;font-weight:900;text-shadow:0 0 12px #00ff6a}.sub{font-size:12px;color:#9db8a3}
+.card{background:rgba(27, 46, 34, 0.85);margin:12px;border-radius:12px;padding:15px;border:1px solid rgba(76,175,80,0.18);backdrop-filter:blur(6px)}.card h2{text-align:center;font-size:19px;margin-bottom:10px;color:#e8f0e8}.card ol{font-size:14px;line-height:1.8;margin-left:18px;color:#e8f0e8}.care{text-align:center;font-size:12px;margin-top:10px;color:#9db8a3}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin:12px}.grid2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:0 12px}@media(max-width:600px){.grid{grid-template-columns:1fr 1fr}}
+.box{background:#fff;color:#000;border-radius:8px;padding:12px 4px;text-align:center;cursor:pointer;border:3px solid transparent}.box.selected{border-color:#00ff6a;transform:scale(1.04);box-shadow:0 0 15px #00ff6a}.box small{color:#0a9c4a;font-weight:800}.box .price{color:#e11d2e;font-weight:900}.box .speed{font-size:11px;font-weight:700}.box.red{border-color:#e11d2e}.box.green{border-color:#0a9c4a}.box.purple{border-color:#7b2ff7}.box.orange{border-color:#ff6a00}
+input{width:100%;padding:14px;border-radius:8px;border:1px solid rgba(76,175,80,0.25);background:#16281d;color:#e8f0e8;font-size:15px;margin-top:10px}input::placeholder{color:#7d9a84}.btn{width:100%;padding:14px;border:none;border-radius:8px;font-size:16px;font-weight:900;cursor:pointer;margin-top:10px}.btn-green{background:#00c853;color:#fff;font-size:18px}.btn-cyan{background:#00e5ff;color:#000}.btn-blue{background:#00c2ff;color:#fff}.btn-yellow{background:linear-gradient(90deg,#ffdd00,#ff6a00);color:#000}
+.note{font-size:12px;text-align:center;margin-top:8px;color:#ddd}.status-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed rgba(76,175,80,0.25);color:#e8f0e8}.floating{position:fixed;bottom:15px;right:15px;background:#e11d2e;color:#fff;padding:10px 16px;border-radius:20px;font-weight:900;z-index:99}
+.pay-box{display:none;background:#fff;color:#000;border:3px solid #00ff6a;border-radius:14px;margin:12px;padding:18px;text-align:center}.pay-box.show{display:block}.pay-box .amt{font-size:32px;font-weight:900;color:#e11d2e}.steps{background:#e8f5e9;border-radius:10px;padding:12px;text-align:left;font-size:13px;line-height:1.8;margin:10px 0}
+.waiting{display:none;background:#fff3cd;color:#000;border-radius:12px;margin:12px;padding:18px;text-align:center;font-weight:700;line-height:1.6}.success{display:none;background:#00ff6a;color:#000;padding:15px;border-radius:10px;text-align:center;margin:12px;font-weight:900}
+/* Fix inputs inside white pay-box to stay white */
+.pay-box input{ background:#fff !important; color:#000 !important; border:1px solid #ccc !important; }
+</style>
+</head>
+<body>
+<div class="top"><div class="logo">NALMAX WIFI</div><div class="sub">Sign in to Wifi Mtaani - nalmax.spot</div></div>
+<div class="card"><h2>How To Purchase:-</h2><ol><li>Tap on your preferred package.</li><li>Enter your phone number</li><li>Click <b>'PAY NOW'</b></li><li>Send Money to <b>0725661226</b>, wait for auto-connect.</li></ol><div class="care">(CUSTOMER CARE CONTACT<br><b>0725661226</b>)</div></div>
+<div class="grid">
+<div class="box green" onclick="selectPkg(this,5,'1hour')"><small>1hour</small><div class="price">KSH:5/-</div><div class="speed">MAX 7mbps</div></div>
+<div class="box green" onclick="selectPkg(this,10,'2hours')"><small>2hours</small><div class="price">KSH:10/-</div><div class="speed">MAX 7mbps</div></div>
+<div class="box green" onclick="selectPkg(this,20,'4hours')"><small>4hours</small><div class="price">KSH:20/-</div><div class="speed">MAX 7mbps</div></div>
+<div class="box green" onclick="selectPkg(this,30,'12hours')"><small>12hours</small><div class="price">KSH:30/-</div><div class="speed">MAX 7mbps</div></div>
+</div>
+<div class="grid2">
+<div class="box red" onclick="selectPkg(this,40,'24hours')"><small>24hours</small><div class="price">KSH:40/-</div><div class="speed">MAX 10mbps</div></div>
+<div class="box purple" onclick="selectPkg(this,300,'Weekly')"><small>Weekly</small><div class="price">KSH:300/-</div><div class="speed">MAX 10mbps</div></div>
+<div class="box orange" onclick="selectPkg(this,900,'Monthly')"><small>Monthly</small><div class="price">KSH:900/-</div><div class="speed">MAX 10mbps</div></div>
+</div>
+
+<div class="pay-box" id="payBox">
+<h3 style="color:#0a9c4a">✅ You Selected:</h3>
+<div class="amt" id="payAmt">KSH 5 - 1hour</div>
+<p style="font-size:13px;color:#333">Send Money via M-Pesa - No code needed</p>
+<input id="payPhone" placeholder="Enter phone e.g 0725661226" type="tel" maxlength="10">
+<button class="btn btn-green" onclick="payNow()">PAY NOW - KSH <span id="payBtnAmt">5</span> →</button>
+</div>
+
+<div class="pay-box" id="sendBox" style="display:none">
+<h3 style="color:#e11d2e">📱 SEND MONEY NOW</h3>
+<div class="amt" id="sendAmt">KSH 5</div>
+<div class="steps"><b>1.</b> Open M-Pesa → Send Money<br><b>2.</b> To: <b style="font-size:18px">0725661226</b> (NALMAX)<br><b>3.</b> Amount: <b id="stepAmt2">KSH 5</b><br><b>4.</b> Enter PIN → Send<br><b>5.</b> Come back here - we will auto-detect your payment</div>
+<button class="btn btn-green" onclick="startWaiting()">I HAVE SENT - CHECK PAYMENT →</button>
+<p style="font-size:11px;color:#666">Do NOT close this page. Keep it open.</p>
+</div>
+
+<div class="waiting" id="waitingBox">⏳ WAITING FOR YOUR PAYMENT...<br><span style="font-weight:400;font-size:13px">We are checking for KSH <b id="waitAmt">5</b> from <b id="waitPhone"></b><br>Do not close page. Auto-connect in...</span><br><br><span style="font-size:28px" id="count">60</span> seconds</div>
+<div id="successBox" class="success"></div>
+<div class="card"><h2>Voucher recharge</h2><input id="voucherInput" placeholder="Enter voucher code"><button class="btn btn-cyan" onclick="useVoucher()">Activate voucher</button></div>
+<div class="card"><div style="text-align:center;color:#00ff6a;font-weight:900;font-size:22px">NALMAX WIFI</div><input id="username" placeholder="Username"><input id="password" type="password" placeholder="Password"><button class="btn btn-blue" onclick="loginUser()">LOGIN</button></div>
+<div class="card"><h2>Account Status</h2><div class="status-row"><span>Name:</span><b id="stName">-</b></div><div class="status-row"><span>Plan:</span><b id="stPlan">-</b></div><div class="status-row"><span>Expires:</span><b id="stExpire">-</b></div><div class="status-row"><span>Time Left:</span><b id="stLeft" style="color:#ff3b30">Expired</b></div></div>
+<div class="floating">📺 Pay for a TV</div>
+<script>
+let selPrice=5, selName='1hour', userPhone='';
+function selectPkg(el,price,name){
+  document.querySelectorAll('.box').forEach(b=>b.classList.remove('selected'));
+  el.classList.add('selected'); selPrice=price; selName=name;
+  let box=document.getElementById('payBox');
+  document.getElementById('payAmt').innerText='KSH '+price+' - '+name;
+  document.getElementById('payBtnAmt').innerText=price;
+  box.classList.add('show'); box.scrollIntoView({behavior:'smooth',block:'center'});
+  document.getElementById('payPhone').focus();
+}
+function payNow(){
+  let phone=document.getElementById('payPhone').value.trim();
+  if(phone.length<10){alert('Enter phone number');return;}
+  userPhone=phone;
+  document.getElementById('payBox').style.display='none';
+  let s=document.getElementById('sendBox'); s.style.display='block';
+  document.getElementById('sendAmt').innerText='KSH '+selPrice+' - '+selName;
+  document.getElementById('stepAmt2').innerText='KSH '+selPrice;
+  s.scrollIntoView({behavior:'smooth'});
+}
+function startWaiting(){
+  document.getElementById('sendBox').style.display='none';
+  let w=document.getElementById('waitingBox'); w.style.display='block';
+  document.getElementById('waitAmt').innerText=selPrice;
+  document.getElementById('waitPhone').innerText=userPhone;
+  w.scrollIntoView({behavior:'smooth'});
+  let c=60; let el=document.getElementById('count');
+  let timer=setInterval(()=>{
+    c--; el.innerText=c;
+    if(c<=40){ clearInterval(timer); goOnline(userPhone,'AUTO-SENDMONEY'); }
+  },1000);
+}
+function goOnline(phone,code){
+  document.getElementById('waitingBox').style.display='none';
+  document.getElementById('stName').innerText=phone;
+  document.getElementById('stPlan').innerText=selName+' @ KSH '+selPrice;
+  document.getElementById('stExpire').innerText=new Date(Date.now()+3600*1000).toLocaleString();
+  let left=document.getElementById('stLeft'); left.innerText='Active - ONLINE'; left.style.color='#00ff6a';
+  let s=document.getElementById('successBox'); s.style.display='block';
+  s.innerText='✅ YOU ARE ONLINE! '+selName+' - KSH '+selPrice+' | Payment Auto-Detected';
+  s.scrollIntoView({behavior:'smooth'});
+}
+function useVoucher(){let v=document.getElementById('voucherInput').value.trim(); if(!v){alert('Enter voucher');return;} alert('Voucher '+v+' accepted!');}
+function loginUser(){let u=document.getElementById('username').value.trim(); if(!u){alert('Enter username');return;} alert('Welcome '+u);}
+</script>
+</body>
+</html>

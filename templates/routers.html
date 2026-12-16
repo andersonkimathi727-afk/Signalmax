@@ -1,0 +1,53 @@
+{% extends "base.html" %}{% block content %}
+<style>
+  /* SAME FADED DARK GREEN THEME AS CUSTOMERS */
+  body, .main, .container {
+    background: linear-gradient(180deg, #0f1f16 0%, #12261a 50%, #0b1710 100%) !important;
+    background-attachment: fixed;
+    color: #e8f0e8;
+  }
+  .section {
+    background: rgba(27, 46, 34, 0.85) !important;
+    border: 1px solid rgba(76, 175, 80, 0.18);
+    backdrop-filter: blur(6px);
+    border-radius: 14px;
+    padding: 16px !important;
+    margin-bottom: 12px;
+    color: #e8f0e8;
+  }
+  .section small { color: #9db8a3 !important; }
+  .empty {
+    background: rgba(22, 38, 28, 0.85) !important;
+    border: 1px solid rgba(76, 175, 80, 0.12);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  input, textarea {
+    background: #16281d !important;
+    color: #e8f0e8 !important;
+    border: 1px solid rgba(76, 175, 80, 0.25) !important;
+  }
+  input::placeholder { color: #7d9a84 !important; }
+  .sub { color: #9db8a3 !important; }
+</style>
+
+<h1 style="color:#e8f0e8">Routers</h1>
+<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn-dark">↻</button><button class="btn-orange" style="width:auto">+ Add Router</button></div>
+<p class="sub">📦 {{ routers|length if routers else 0 }} routers visible</p>
+
+{% if routers %}{% for r in routers %}
+<div class="section">
+  <div style="display:flex;justify-content:space-between">
+    <div style="display:flex;gap:10px;align-items:center">
+      <div class="avatar" style="background:#1a2e22;color:#2ecc71">{{ r.name[0] if r.name else 'R' }}</div>
+      <div><b>{{ r.name }}</b><br><small style="color:#9db8a3">{{ r.host }}</small><br><small style="color:#2ecc71">● mobile &nbsp; ● voucher</small></div>
+    </div>
+    <div style="text-align:right"><b>{{ r.name }}</b><br><small style="color:#2ecc71">● Online</small><br><small style="color:#9db8a3">DIRECT API</small></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;margin-top:14px;color:#9db8a3">📋 👥 ✏️ 📶 ⏻ 📊 ⚠️ 🗑️</div>
+</div>
+{% endfor %}{% else %}
+<div class="empty"><h3>No routers yet</h3><p>Add your real MikroTik router.</p></div>
+<form method="POST" action="/routers" style="margin-top:16px"><input name="name" placeholder="Router name e.g. Sigalagala Hub" required><input name="host" placeholder="IP e.g. 192.168.1.1" required><input name="username" placeholder="Username"><button class="btn-orange">+ Add Router</button></form>
+{% endif %}
+{% endblock %}

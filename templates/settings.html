@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html><head><title>Settings - NALMAX</title>
+<style>body{font-family:Arial;background:#111;color:#fff;padding:20px;max-width:600px;margin:auto}input{width:100%;padding:12px;margin:8px 0;border-radius:8px;border:none;background:#222;color:#fff}button{background:#ffaa00;padding:14px;width:100%;border:none;border-radius:8px;font-weight:bold} a{color:#ffaa00}</style>
+</head><body>
+<h2>⚙️ NALMAX Settings</h2>
+<a href="/dashboard">← Back to Dashboard</a><br><br>
+<form method="POST">
+<label>MikroTik IP</label><input name="host" value="{{ host }}">
+<label>MikroTik Username</label><input name="username" value="{{ user }}">
+<label>MikroTik Password</label><input name="password" type="password" placeholder="Enter router password">
+<label>M-Pesa Number</label><input value="{{ mpesa }}" readonly>
+<label>Till Number</label><input value="{{ till }}" readonly>
+<button>Save Settings</button>
+</form>
+<p>Admin: admin / admin123<br>Portal: /portal<br>Callback: /api/callback</p>
+</body></html>

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Packages - ISP Manager{% endblock %}
+{% block content %}
+<style>
+  /* SAME FADED DARK GREEN THEME */
+  body, .main, .container {
+    background: linear-gradient(180deg, #0f1f16 0%, #12261a 50%, #0b1710 100%) !important;
+    background-attachment: fixed;
+    color: #e8f0e8;
+  }
+  .pkg-card {
+    background: rgba(27, 46, 34, 0.85) !important;
+    border: 1px solid rgba(76, 175, 80, 0.18);
+    backdrop-filter: blur(6px);
+    border-radius: 14px;
+    color: #e8f0e8;
+  }
+  .pkg-price { color: #2ecc71 !important; }
+  .pkg-muted { color: #9db8a3 !important; }
+  .pkg-faint { color: #7d9a84 !important; }
+  .form-box {
+    background: rgba(22, 38, 28, 0.9) !important;
+    border: 1px solid rgba(76, 175, 80, 0.18);
+    border-radius: 14px;
+  }
+  input {
+    background: #16281d !important;
+    color: #e8f0e8 !important;
+    border: 1px solid rgba(76, 175, 80, 0.25) !important;
+  }
+  input::placeholder { color: #7d9a84 !important; }
+  .btn-green {
+    background: #2e7d32 !important;
+    color: #fff !important;
+  }
+  .empty-box {
+    background: rgba(22, 38, 28, 0.85) !important;
+    border: 1px solid rgba(76, 175, 80, 0.12);
+    color: #9db8a3 !important;
+  }
+</style>
+
+<div class="flex justify-between items-center mb-6">
+  <h1 class="text-2xl font-bold" style="color:#e8f0e8">Packages</h1>
+</div>
+
+<div class="grid md:grid-cols-3 gap-4">
+  {% for pkg in packages %}
+  <div class="pkg-card rounded-xl shadow p-5">
+    <h2 class="font-bold text-lg" style="color:#e8f0e8">{{ pkg.name }}</h2>
+    <p class="text-3xl font-bold pkg-price mt-2">KES {{ "{:,.0f}".format(pkg.price) }}</p>
+    <p class="pkg-muted text-sm">{{ pkg.duration_days }} days • {{ pkg.speed_mbps }} Mbps</p>
+    <p class="pkg-faint text-xs mt-2">{{ pkg.description or '' }}</p>
+  </div>
+  {% else %}
+  <div class="col-span-3 empty-box p-8 text-center rounded-xl">No packages yet. Create one below.</div>
+  {% endfor %}
+</div>
+
+<div class="form-box rounded-xl shadow p-6 mt-6 max-w-xl">
+  <h2 class="font-bold mb-4" style="color:#e8f0e8">Create New Package</h2>
+  <form method="POST" action="/packages/new" class="space-y-3">
+    <input name="name" required placeholder="e.g. Home 5Mbps Monthly" class="w-full border rounded-lg px-3 py-2">
+    <div class="grid grid-cols-3 gap-3">
+      <input name="price" type="number" required placeholder="Price KES" class="border rounded-lg px-3 py-2">
+      <input name="duration_days" type="number" required placeholder="Days e.g. 30" class="border rounded-lg px-3 py-2">
+      <input name="speed_mbps" type="number" required placeholder="Speed Mbps" class="border rounded-lg px-3 py-2">
+    </div>
+    <input name="description" placeholder="Description (optional)" class="w-full border rounded-lg px-3 py-2">
+    <button class="btn-green px-6 py-2 rounded-lg w-full">Create Package</button>
+  </form>
+</div>
+{% endblock %}

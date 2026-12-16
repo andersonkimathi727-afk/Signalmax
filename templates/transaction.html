@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html><head><title>Transactions</title>
+<style>
+  body{
+    font-family:Arial;
+    background: linear-gradient(180deg, #0f1f16 0%, #12261a 50%, #0b1710 100%);
+    background-attachment: fixed;
+    color:#e8f0e8;
+    padding:20px;
+    min-height:100vh;
+    margin:0;
+  }
+  h2{ color:#e8f0e8; }
+  table{
+    width:100%;
+    border-collapse:collapse;
+    background: rgba(27, 46, 34, 0.85);
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(76, 175, 80, 0.18);
+  }
+  th{
+    background: #16281d;
+    color: #2ecc71;
+    padding:12px 10px;
+    text-align:left;
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+  }
+  td{
+    border:1px solid rgba(76, 175, 80, 0.12);
+    border-top:none;
+    border-left:none;
+    border-right:none;
+    padding:10px;
+    color:#e8f0e8;
+  }
+  tr:last-child td{ border-bottom:none; }
+  tr:hover td{ background: rgba(46, 125, 50, 0.12); }
+  a{ color:#2ecc71; text-decoration:none; font-weight:bold; }
+  a:hover{ color:#fff; }
+  .top-links{ display:flex; gap:14px; margin-bottom:16px; }
+  .top-links a{
+    background:#2e7d32;
+    color:#fff;
+    padding:8px 14px;
+    border-radius:8px;
+  }
+  .top-links a:first-child{
+    background: rgba(22, 38, 28, 0.9);
+    border:1px solid rgba(76,175,80,0.25);
+    color:#e8f0e8;
+  }
+  .empty-row td{ color:#9db8a3; text-align:center; padding:20px; }
+</style>
+</head><body>
+<h2>Transactions</h2>
+<div class="top-links">
+  <a href="/dashboard">← Dashboard</a>
+  <a href="/transactions/add">+ New</a>
+</div>
+<table><tr><th>ID</th><th>Customer</th><th>Amount</th><th>Reference</th><th>Status</th><th>Date</th></tr>
+{% for t in transactions %}
+<tr><td>{{ t.id }}</td><td>{{ t.customer_name or '-' }}</td><td style="color:#2ecc71;font-weight:bold">KSH {{ t.amount }}</td><td>{{ t.reference }}</td><td>{{ t.status }}</td><td>{{ t.created_at }}</td></tr>
+{% else %}
+<tr class="empty-row"><td colspan="6">No transactions yet - sell a package to see it here</td></tr>
+{% endfor %}
+</table></body></html>

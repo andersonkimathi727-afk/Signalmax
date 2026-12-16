@@ -1,0 +1,125 @@
+{% extends "base.html" %}{% block content %}
+<style>
+  /* FADED DARK GREEN THEME */
+  body, .main, .container {
+    background: linear-gradient(180deg, #0f1f16 0%, #12261a 50%, #0b1710 100%) !important;
+    background-attachment: fixed;
+    color: #e8f0e8;
+  }
+  .card {
+    background: rgba(27, 46, 34, 0.85) !important;
+    border: 1px solid rgba(76, 175, 80, 0.18);
+    backdrop-filter: blur(6px);
+    color: #e8f0e8;
+  }
+  .card small { color: #9db8a3 !important; }
+  .row.customer-row {
+    background: rgba(22, 38, 28, 0.85) !important;
+    border: 1px solid rgba(76, 175, 80, 0.12);
+    border-radius: 12px;
+    margin-bottom: 8px;
+    padding: 12px !important;
+  }
+  .pill { background: rgba(22, 38, 28, 0.9) !important; }
+  .pill a { color: #b8d0bc !important; }
+  .pill a.active { background: #2e7d32 !important; color: #fff !important; }
+  input, textarea {
+    background: #16281d !important;
+    color: #e8f0e8 !important;
+    border: 1px solid rgba(76, 175, 80, 0.25) !important;
+  }
+  input::placeholder, textarea::placeholder { color: #7d9a84 !important; }
+  .empty { background: rgba(22, 38, 28, 0.85) !important; border-radius: 12px; padding: 20px; }
+</style>
+
+<h1 style="color:#e8f0e8">Customers</h1>
+
+<!-- TOP BUTTONS -->
+<div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+  <button type="button" class="btn-dark" onclick="openModal('moveModal')">Move PPPoE</button>
+  <button type="button" class="btn-dark" onclick="openModal('importPppoeModal')">Import PPPoE</button>
+  <button type="button" class="btn-dark" onclick="openModal('importStaticModal')">Import Static IP</button>
+</div>
+
+<div class="grid" style="grid-template-columns:repeat(3,1fr)">
+  <div class="card" style="min-height:90px"><div class="icon o">👥</div><small>TOTAL</small><h2>{{ customers|length if customers else 0 }}</h2></div>
+  <div class="card" style="min-height:90px"><div class="icon g">✅</div><small>ACTIVE</small><h2>{{ customers|length if customers else 0 }}</h2></div>
+  <div class="card" style="min-height:90px"><div class="icon p">🚫</div><small>INACTIVE</small><h2>0</h2></div>
+</div>
+
+<br>
+<!-- TYPE FILTER -->
+<div class="pill" id="typePill" style="display:flex;flex-wrap:wrap;gap:6px">
+  <a href="#" onclick="filterCustomers('all','type',this);return false;" class="active">All {{ customers|length if customers else 0 }}</a>
+  <a href="#" onclick="filterCustomers('hotspot','type',this);return false;">Hotspot</a>
+  <a href="#" onclick="filterCustomers('pppoe','type',this);return false;">PPPoE</a>
+</div>
+
+<form method="GET" action="/customers" style="margin:12px 0"><input name="q" placeholder="Search by name, phone, account... 🔍"></form>
+
+<!-- STATUS FILTER -->
+<div class="pill" id="statusPill" style="display:flex;flex-wrap:wrap;gap:6px">
+  <a href="#" onclick="filterCustomers('all','status',this);return false;" class="active">All {{ customers|length if customers else 0 }}</a>
+  <a href="#" onclick="filterCustomers('active','status',this);return false;">Active {{ customers|length if customers else 0 }}</a>
+  <a href="#" onclick="filterCustomers('inactive','status',this);return false;">Inactive 0</a>
+  <a href="#" onclick="filterCustomers('online','status',this);return false;">Online 0</a>
+</div>
+
+<div id="customerList">
+{% if customers %}{% for c in customers %}
+<div class="row customer-row" data-type="{{ (c.type or 'hotspot')|lower }}" data-status="active">
+  <div style="display:flex;gap:10px;align-items:center"><div class="avatar" style="background:#2e7d32;color:#fff">{{ c.name[0] if c.name else '?' }}</div><div><b>{{ c.name }}</b><br><small style="color:#9db8a3">{{ c.phone }}</small><br><small style="color:#7d9a84">USED 0 GB</small></div></div>
+  <div style="text-align:right"><b>{{ c.package or 'No package' }}</b><br><span class="badge badge-green">Active</span> <span class="badge badge-grey">Offline</span><br><small style="color:#9db8a3">0 Mbps ↓ 0 Mbps ↑</small></div>
+</div>
+{% endfor %}{% else %}
+<div class="empty"><h3>No customers yet</h3><p>Your real customers will appear here.</p></div>
+{% endif %}
+</div>
+
+<form method="POST" action="/customers" style="margin-top:16px"><input name="name" placeholder="Full name" required><input name="phone" placeholder="Phone e.g. 0712345678" required><input name="location" placeholder="Location"><input name="package" placeholder="Package e.g. Daily"><button class="btn-orange">+ Add Customer</button></form>
+<button class="fab" onclick="window.scrollTo(0,document.body.scrollHeight)">+</button>
+
+<!-- ===== POPUPS - NOW DARK GREEN ===== -->
+<div id="moveModal" class="modal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(5,15,10,0.75);z-index:999;align-items:center;justify-content:center">
+  <div style="background:#16281d;padding:20px;border-radius:12px;width:90%;max-width:400px;border:1px solid rgba(76,175,80,0.25)">
+    <h3>Move PPPoE</h3><p style="color:#9db8a3;font-size:13px">Move customer to another router / PPPoE profile</p>
+    <form method="POST" action="/customers/move-pppoe"><input name="phone" placeholder="Customer phone" required style="width:100%;margin-bottom:8px"><input name="target" placeholder="New PPPoE / Router" required style="width:100%;margin-bottom:8px"><button class="btn-orange" style="width:100%">Move Now</button></form>
+    <button onclick="closeModal('moveModal')" style="margin-top:8px;width:100%;background:#2a3d2f;color:#fff;border:none;padding:10px;border-radius:8px">Close</button>
+  </div>
+</div>
+
+<div id="importPppoeModal" class="modal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(5,15,10,0.75);z-index:999;align-items:center;justify-content:center">
+  <div style="background:#16281d;padding:20px;border-radius:12px;width:90%;max-width:400px;border:1px solid rgba(76,175,80,0.25)">
+    <h3>Import PPPoE</h3><p style="color:#9db8a3;font-size:13px">Paste: name,phone,username,password - one per line</p>
+    <form method="POST" action="/customers/import-pppoe"><textarea name="data" rows="5" placeholder="John,0712345678,john123,pass123" style="width:100%;margin-bottom:8px;padding:10px"></textarea><button class="btn-orange" style="width:100%">Import PPPoE</button></form>
+    <button onclick="closeModal('importPppoeModal')" style="margin-top:8px;width:100%;background:#2a3d2f;color:#fff;border:none;padding:10px;border-radius:8px">Close</button>
+  </div>
+</div>
+
+<div id="importStaticModal" class="modal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(5,15,10,0.75);z-index:999;align-items:center;justify-content:center">
+  <div style="background:#16281d;padding:20px;border-radius:12px;width:90%;max-width:400px;border:1px solid rgba(76,175,80,0.25)">
+    <h3>Import Static IP</h3><p style="color:#9db8a3;font-size:13px">Paste: name,phone,ip,mac - one per line</p>
+    <form method="POST" action="/customers/import-static"><textarea name="data" rows="5" placeholder="John,0712345678,192.168.1.10,AA:BB:CC:DD:EE:FF" style="width:100%;margin-bottom:8px;padding:10px"></textarea><button class="btn-orange" style="width:100%">Import Static IP</button></form>
+    <button onclick="closeModal('importStaticModal')" style="margin-top:8px;width:100%;background:#2a3d2f;color:#fff;border:none;padding:10px;border-radius:8px">Close</button>
+  </div>
+</div>
+
+<script>
+let currentType='all'; let currentStatus='all';
+function openModal(id){ document.getElementById(id).style.display='flex'; }
+function closeModal(id){ document.getElementById(id).style.display='none'; }
+function filterCustomers(value,kind,el){
+  let pillGroup = el.parentElement;
+  pillGroup.querySelectorAll('a').forEach(a=>a.classList.remove('active'));
+  el.classList.add('active');
+  if(kind==='type') currentType=value;
+  if(kind==='status') currentStatus=value;
+  document.querySelectorAll('.customer-row').forEach(row=>{
+    let typeMatch = (currentType==='all' || row.dataset.type===currentType);
+    let statusMatch = (currentStatus==='all' || row.dataset.status===currentStatus);
+    row.style.display = (typeMatch && statusMatch) ? 'flex' : 'none';
+  });
+}
+window.onclick = function(e){ if(e.target.classList.contains('modal')) e.target.style.display='none'; }
+</script>
+{% endblock %}

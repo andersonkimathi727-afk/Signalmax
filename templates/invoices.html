@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html><head><title>Invoices</title>
+<style>
+  body{
+    font-family:Arial;
+    background: linear-gradient(180deg, #0f1f16 0%, #12261a 50%, #0b1710 100%);
+    background-attachment: fixed;
+    color:#e8f0e8;
+    padding:20px;
+    min-height:100vh;
+    margin:0;
+  }
+  h2{ color:#e8f0e8; }
+  table{
+    width:100%;
+    border-collapse:collapse;
+    background: rgba(27, 46, 34, 0.85);
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(76, 175, 80, 0.18);
+  }
+  th{
+    background: #16281d;
+    color: #2ecc71;
+    padding:12px 10px;
+    text-align:left;
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+  }
+  td{
+    border:1px solid rgba(76, 175, 80, 0.12);
+    border-top:none;
+    border-left:none;
+    border-right:none;
+    padding:10px;
+    color:#e8f0e8;
+  }
+  tr:last-child td{ border-bottom:none; }
+  tr:hover td{ background: rgba(46, 125, 50, 0.12); }
+  a{
+    background:#2e7d32;
+    color:#fff;
+    padding:10px 15px;
+    text-decoration:none;
+    border-radius:8px;
+    display:inline-block;
+    font-weight:bold;
+    font-size:14px;
+  }
+  a:first-of-type{
+    background: rgba(22, 38, 28, 0.9);
+    border:1px solid rgba(76,175,80,0.25);
+    color:#e8f0e8;
+  }
+  a:hover{ opacity:0.9; }
+  .top-links{ display:flex; gap:10px; margin-bottom:16px; }
+  .empty-row td{ color:#9db8a3; text-align:center; padding:20px; }
+</style>
+</head><body>
+<h2>Invoices</h2>
+<div class="top-links">
+  <a href="/dashboard">Back to Dashboard</a>
+  <a href="/invoices/add">+ New Invoice</a>
+</div>
+<table><tr><th>ID</th><th>Customer</th><th>Amount</th><th>Due Date</th><th>Status</th></tr>
+{% for i in invoices %}
+<tr><td>{{ i.id }}</td><td>{{ i.customer_name }}</td><td style="color:#2ecc71;font-weight:bold">KSH {{ i.amount }}</td><td>{{ i.due_date }}</td><td>{{ i.status }}</td></tr>
+{% else %}
+<tr class="empty-row"><td colspan="5">No invoices yet</td></tr>
+{% endfor %}
+</table></body></html>

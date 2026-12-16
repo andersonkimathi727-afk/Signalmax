@@ -1,0 +1,6 @@
+t = open('templates/dashboard.html', encoding='utf-8', errors='ignore').read()
+print("BEFORE - first 2000 letters:")
+print(t[:2000])
+t = t.replace('href="/payments"', 'href="/admin/payments"')
+open('templates/dashboard.html','w', encoding='utf-8').write(t)
+print("FIXED - saved")

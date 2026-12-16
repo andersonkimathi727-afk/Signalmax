@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NALMAX | Public WiFi</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}
+body{background:#06281A;color:#fff;padding-bottom:85px;}
+.topbar{background:#0A3D28;display:flex;align-items:center;gap:10px;padding:10px 12px;flex-wrap:wrap;}
+.dot{width:8px;height:8px;background:#4CAF50;border-radius:50%;}
+.topbar span{font-size:13px;color:#4CAF50;font-weight:700;}
+.topbar a{color:#ccc;text-decoration:none;font-size:13px;padding:4px 8px;}
+.topbar .signup,.topbar .exit{background:#FF8A00;color:#000;font-weight:700;border-radius:20px;padding:5px 14px;}
+.header{padding:16px 14px 6px;display:flex;justify-content:space-between;align-items:center;}
+.header h1{font-size:22px;}
+.avatar{width:36px;height:36px;background:#FF8A00;color:#000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;}
+.pills{display:flex;gap:8px;padding:0 14px;margin:12px 0;}
+.pills button{background:#0E3A26;color:#ccc;border:none;padding:8px 16px;border-radius:20px;font-size:13px;}
+.pills button.active{background:#FF8A00;color:#000;font-weight:700;}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 14px;}
+.card{background:#0C3A26;border-radius:16px;padding:16px;min-height:105px;}
+.card small{color:#9AC7B0;font-size:10px;letter-spacing:1px;}
+.card h2{font-size:21px;margin:6px 0 4px;}
+.card p{font-size:11px;color:#9AC7B0;}
+.chart-box{background:#0C3A26;border-radius:16px;margin:16px 14px 0;padding:16px;}
+.bottom{position:fixed;bottom:0;left:0;right:0;background:#0A3D28;display:flex;justify-content:space-around;padding:10px 0 14px;border-top:1px solid #1A5A3D;z-index:99;}
+.bottom a{color:#9AC7B0;text-decoration:none;text-align:center;font-size:11px;display:flex;flex-direction:column;gap:3px;align-items:center;}
+.bottom a.active{color:#FF8A00;}
+.bottom a span{font-size:20px;}
+.page{display:none;padding:0 14px;}
+.page.active{display:block;}
+.cust-card{background:#0C3A26;border-radius:14px;padding:14px;display:flex;gap:12px;margin-bottom:10px;align-items:center;}
+.cust-av{width:42px;height:42px;border-radius:50%;background:#123F2B;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;}
+.badge{font-size:10px;padding:3px 8px;border-radius:20px;background:#1E3A1E;color:#4CAF50;}
+.badge.off{background:#3A1A1A;color:#FF5252;}
+.badge.orange{background:#3A2A1A;color:#FF8A00;}
+.btn{background:#FF8A00;color:#000;border:none;padding:12px;border-radius:12px;font-weight:700;width:100%;margin-top:10px;}
+input,select{width:100%;background:#0E3A26;border:1px solid #1A5A3D;color:#fff;padding:12px;border-radius:12px;margin:8px 0;}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:200;padding:20px;overflow:auto;}
+.modal-box{background:#0C3A26;border-radius:16px;padding:18px;margin-top:40px;}
+.close{float:right;font-size:22px;cursor:pointer;}
+.empty{color:#9AC7B0;font-size:12px;text-align:center;padding:30px 0;}
+.price-row{display:flex;justify-content:space-between;background:#0C3A26;padding:12px 14px;border-radius:12px;margin-bottom:8px;}
+.voucher{background:#0E3A26;border:1px dashed #FF8A00;border-radius:12px;padding:12px;text-align:center;margin-bottom:10px;}
+.voucher b{font-size:22px;letter-spacing:3px;color:#FF8A00;}
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="dot"></div><span>LIVE • NALMAX PUBLIC WIFI</span><a href="#">Home</a><a href="#">Pricing</a><a href="#">Chat</a><a href="#" class="signup">Sign Up</a><a href="#" class="exit">Exit</a></div>
+
+<!-- DASHBOARD - PUBLIC WIFI -->
+<div id="page-dashboard" class="page active">
+  <div class="header"><h1>☰ Dashboard</h1><div class="avatar">N</div></div>
+  <p style="padding:0 14px;color:#9AC7B0;font-size:13px;">Router: <b id="routerNameTop" style="color:#fff;">No router yet</b> • <span style="color:#4CAF50;">● Public Hotspot</span></p>
+  <div class="pills"><button class="active" onclick="setDay('today',this)">Today</button><button onclick="setDay('7d',this)">7D</button><button onclick="setDay('30d',this)">30D</button></div>
+  <div class="grid">
+    <div class="card"><small>TODAY REVENUE</small><h2 id="dRev">KES 0</h2><p id="dRevSub">0 payments today</p></div>
+    <div class="card"><small>ONLINE NOW</small><h2 id="dOnline" style="color:#4CAF50;">0</h2><p>people connected now</p></div>
+    <div class="card"><small>UNIQUE PHONES TODAY</small><h2 id="dUnique">0</h2><p>different people paid</p></div>
+    <div class="card"><small>AVG PAYMENT</small><h2 id="dAvg">KES 0</h2><p>per payment</p></div>
+  </div>
+  <div class="chart-box"><h3>Payments Today</h3><p id="chartInfo">No payments yet today</p><div id="chartBars" style="display:flex;align-items:flex-end;gap:6px;height:60px;margin-top:10px;"></div></div>
+  <button class="btn" onclick="openModal('payModal')">+ Add M-Pesa Payment</button>
+  <button class="btn" style="background:#123F2B;color:#fff;" onclick="openModal('voucherModal')">🎟️ Generate Voucher Code</button>
+</div>
+
+<!-- USERS / SESSIONS - NOT FIXED CUSTOMERS -->
+<div id="page-customers" class="page">
+  <div class="header"><h1>Live Users</h1><div class="avatar">N</div></div>
+  <p style="color:#9AC7B0;font-size:12px;">These are NOT fixed customers. These are people who paid and are using WiFi now / today. Tomorrow list changes.</p>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:10px;">
+    <div class="card" style="min-height:70px;"><small>ONLINE</small><h2 id="uOnline">0</h2></div>
+    <div class="card" style="min-height:70px;"><small>TODAY</small><h2 id="uToday">0</h2></div>
+    <div class="card" style="min-height:70px;"><small>EXPIRED</small><h2 id="uExpired">0</h2></div>
+  </div>
+  <input id="searchUser" placeholder="Search phone / voucher..." oninput="render()">
+  <div id="userList"></div>
+  <button class="btn" onclick="openModal('payModal')">+ Add User Who Paid</button>
+</div>
+
+<!-- TRANSACTIONS -->
+<div id="page-transactions" class="page">
+  <div class="header"><h1>Transactions</h1><div class="avatar">N</div></div>
+  <div class="grid" style="margin-top:12px;">
+    <div class="card"><small>TODAY</small><h2 id="tToday">KES 0</h2></div>
+    <div class="card"><small>ALL TIME</small><h2 id="tAll">KES 0</h2></div>
+  </div>
+  <div class="chart-box"><h3>Where your M-Pesa money went</h3><p>● Sent directly to you <b id="tDirect" style="float:right;">KES 0</b></p><p>● Total payments <b id="tCount" style="float:right;">0</b></p></div>
+  <div id="txList"></div>
+</div>
+
+<!-- VOUCHERS / PRICES -->
+<div id="page-routers" class="page">
+  <div class="header"><h1>Vouchers & Prices</h1><div class="avatar">N</div></div>
+  <p style="color:#9AC7B0;font-size:12px;">Your public prices - customers see this on portal</p>
+  <div id="priceList" style="margin-top:10px;">
+    <div class="price-row"><span>⏱️ 1 Hour</span><b>KES 20</b></div>
+    <div class="price-row"><span>📱 1 Day - Daily Lite</span><b>KES 50</b></div>
+    <div class="price-row"><span>⚡ 1 Day - Daily Fast</span><b>KES 100</b></div>
+    <div class="price-row"><span>📅 1 Week</span><b>KES 500</b></div>
+    <div class="price-row"><span>🗓️ 1 Month</span><b>KES 1500</b></div>
+  </div>
+  <button class="btn" onclick="openModal('voucherModal')">🎟️ Generate New Voucher</button>
+  <div id="voucherList" style="margin-top:12px;"></div>
+  <div class="chart-box"><h3>Router</h3><p id="routerInfo">No router added yet</p><button class="btn" onclick="openModal('routerModal')">+ Add Router</button></div>
+</div>
+
+<!-- SETTINGS -->
+<div id="page-settings" class="page">
+  <div class="header"><h1>Settings</h1><div class="avatar">N</div></div>
+  <p style="color:#9AC7B0;font-size:12px;">Public WiFi Settings</p>
+  <input id="bizName" placeholder="WiFi Name e.g. NALMAX - Sigalagala">
+  <input id="mpesaNum" placeholder="M-Pesa Till / Number e.g. 2547...">
+  <input id="routerIP" placeholder="Router IP e.g. 192.168.88.1">
+  <button class="btn" onclick="saveSettings()">Save My WiFi Details</button>
+  <button class="btn" style="background:#123F2B;color:#fff;" onclick="clearToday()">🧹 Clear Today (Start New Day)</button>
+  <p style="color:#9AC7B0;font-size:11px;margin-top:10px;text-align:center;">Data saved on this phone. Clear Today keeps All-Time total, clears today's list.</p>
+</div>
+
+<div class="bottom">
+  <a href="#" class="active" onclick="showPage('dashboard',this)"><span>🏠</span>Dashboard</a>
+  <a href="#" onclick="showPage('customers',this)"><span>👥</span>Live Users</a>
+  <a href="#" onclick="showPage('transactions',this)"><span>🧾</span>Payments</a>
+  <a href="#" onclick="showPage('routers',this)"><span>🎟️</span>Vouchers</a>
+  <a href="#" onclick="showPage('settings',this)"><span>⚙️</span>Settings</a>
+</div>
+
+<!-- MODAL PAY -->
+<div id="payModal" class="modal"><div class="modal-box"><span class="close" onclick="closeModal('payModal')">×</span><h3>+ Someone Paid</h3>
+<p style="color:#9AC7B0;font-size:12px;">Person paid via M-Pesa / Cash. Add them so you can monitor.</p>
+<input id="pPhone" placeholder="Phone e.g. 254712345678"><input id="pAmount" type="number" placeholder="Amount e.g. 50">
+<select id="pPackage"><option>1 Hour - KES 20</option><option>Daily Lite - KES 50</option><option>Daily Fast - KES 100</option><option>Weekly - KES 500</option><option>Monthly - KES 1500</option></select>
+<input id="pRef" placeholder="M-Pesa Code e.g. QK123... (optional)">
+<button class="btn" onclick="addPayment()">Save - Person Is Now Online</button></div></div>
+
+<!-- MODAL VOUCHER -->
+<div id="voucherModal" class="modal"><div class="modal-box"><span class="close" onclick="closeModal('voucherModal')">×</span><h3>🎟️ Generate Voucher</h3>
+<select id="vPackage"><option>1 Hour - KES 20</option><option>Daily Lite - KES 50</option><option>Daily Fast - KES 100</option><option>Weekly - KES 500</option></select>
+<button class="btn" onclick="genVoucher()">Generate Code</button><div id="voucherResult"></div></div></div>
+
+<!-- MODAL ROUTER -->
+<div id="routerModal" class="modal"><div class="modal-box"><span class="close" onclick="closeModal('routerModal')">×</span><h3>+ Add Router</h3>
+<input id="rName" placeholder="Router Name e.g. Sigalagala Hub"><input id="rIP2" placeholder="IP e.g. 192.168.88.1">
+<button class="btn" onclick="addRouter()">Save Router</button></div></div>
+
+<script>
+let payments = JSON.parse(localStorage.getItem('nalmax_pay')||'[]');
+let vouchers = JSON.parse(localStorage.getItem('nalmax_voucher')||'[]');
+let settings = JSON.parse(localStorage.getItem('nalmax_set2')||'{}');
+let allTime = parseInt(localStorage.getItem('nalmax_alltime')||'0');
+
+function showPage(p,el){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.getElementById('page-'+p).classList.add('active');document.querySelectorAll('.bottom a').forEach(x=>x.classList.remove('active'));el.classList.add('active');}
+function openModal(id){document.getElementById(id).style.display='block';}
+function closeModal(id){document.getElementById(id).style.display='none';}
+function setDay(d,btn){document.querySelectorAll('.pills button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');}
+function saveAll(){localStorage.setItem('nalmax_pay',JSON.stringify(payments));localStorage.setItem('nalmax_voucher',JSON.stringify(vouchers));localStorage.setItem('nalmax_set2',JSON.stringify(settings));localStorage.setItem('nalmax_alltime',allTime);render();}
+
+function addPayment(){
+  const phone=document.getElementById('pPhone').value.trim(); const amt=parseInt(document.getElementById('pAmount').value);
+  if(!phone||!amt){alert('Enter phone and amount');return;}
+  const pay={phone,amt,pack:document.getElementById('pPackage').value,ref:document.getElementById('pRef').value||'—',time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),date:new Date().toLocaleDateString(),status:'Online'};
+  payments.push(pay); allTime+=amt; closeModal('payModal'); saveAll(); alert('Saved! '+phone+' is now Online - KES '+amt);
+}
+function genVoucher(){
+  const code='NAL-'+Math.random().toString(36).substring(2,6).toUpperCase()+'-'+Math.floor(100+Math.random()*900);
+  const pack=document.getElementById('vPackage').value;
+  vouchers.push({code,pack,used:false});
+  document.getElementById('voucherResult').innerHTML=`<div class="voucher"><small>${pack}</small><br><b>${code}</b><br><small>Give this code to customer to login</small></div>`;
+  saveAll();
+}
+function addRouter(){const n=document.getElementById('rName').value||'Sigalagala Hub'; settings.router=n; settings.ip=document.getElementById('rIP2').value||''; closeModal('routerModal'); saveAll(); alert('Router saved: '+n);}
+function saveSettings(){settings.biz=document.getElementById('bizName').value||'NALMAX'; settings.mpesa=document.getElementById('mpesaNum').value||''; settings.ip=document.getElementById('routerIP').value||''; saveAll(); alert('Saved!');}
+function clearToday(){if(confirm('Clear TODAY list? All-Time total stays.')){payments.forEach(p=>p.status='Expired'); saveAll();}}
+function expireUser(i){payments[i].status='Expired'; saveAll();}
+function render(){
+  const todayRev=payments.filter(p=>p.status!=='Expired').reduce((s,p)=>s+p.amt,0);
+  const online=payments.filter(p=>p.status==='Online').length;
+  const unique=new Set(payments.filter(p=>p.status!=='Expired').map(p=>p.phone)).size;
+  const avg=payments.filter(p=>p.status!=='Expired').length?Math.round(todayRev/payments.filter(p=>p.status!=='Expired').length):0;
+  const expired=payments.filter(p=>p.status==='Expired').length;
+  document.getElementById('dRev').innerText='KES '+todayRev.toLocaleString();
+  document.getElementById('dRevSub').innerText=payments.filter(p=>p.status!=='Expired').length+' payments today';
+  document.getElementById('dOnline').innerText=online;
+  document.getElementById('dUnique').innerText=unique;
+  document.getElementById('dAvg').innerText='KES '+avg;
+  document.getElementById('uOnline').innerText=online; document.getElementById('uToday').innerText=unique; document.getElementById('uExpired').innerText=expired;
+  document.getElementById('tToday').innerText='KES '+todayRev.toLocaleString(); document.getElementById('tAll').innerText='KES '+allTime.toLocaleString(); document.getElementById('tDirect').innerText='KES '+todayRev.toLocaleString(); document.getElementById('tCount').innerText=payments.length;
+  document.getElementById('routerNameTop').innerText=settings.router||'No router yet'; document.getElementById('routerInfo').innerText=settings.router?settings.router+' • '+ (settings.ip||'') : 'No router added yet';
+  const q=(document.getElementById('searchUser')?.value||'').toLowerCase();
+  const list=payments.filter(p=>(p.phone+' '+p.pack).toLowerCase().includes(q)).slice().reverse();
+  document.getElementById('userList').innerHTML=list.length?list.map((p,i)=>`<div class="cust-card"><div class="cust-av">📱</div><div style="flex:1;"><b>${p.phone}</b><br><small style="color:#888;">${p.pack} • ${p.time} • Ref: ${p.ref}</small></div><div style="text-align:right;"><b style="color:#FF8A00;">KES ${p.amt}</b><br><span class="badge ${p.status==='Online'?'':'off'}">${p.status}</span><br>${p.status==='Online'?`<button onclick="expireUser(${payments.indexOf(p)})" style="background:none;border:none;color:#FF5252;font-size:11px;">Mark Expired</button>`:''}</div></div>`).join(''):'<div class="empty">No one online yet today<br>When someone pays, tap + Add User Who Paid</div>';
+  document.getElementById('txList').innerHTML=payments.length?payments.slice().reverse().map(p=>`<div class="cust-card"><div class="cust-av">💰</div><div style="flex:1;"><b>${p.phone}</b><br><small style="color:#888;">${p.pack} • ${p.time} • Ref: ${p.ref}</small></div><b style="color:#FF8A00;">KES ${p.amt}</b></div>`).join(''):'<div class="empty">No payments yet</div>';
+  document.getElementById('voucherList').innerHTML=vouchers.length?vouchers.slice().reverse().map(v=>`<div class="voucher"><b>${v.code}</b><br><small>${v.pack} • ${v.used?'Used':'Unused'}</small></div>`).join(''):'<div class="empty">No vouchers yet - Generate one to give to customer</div>';
+  document.getElementById('chartBars').innerHTML=payments.filter(p=>p.status!=='Expired').slice(-7).map(p=>`<div style="flex:1;background:#FF8A00;height:${Math.min(100,p.amt)}%;border-radius:6px 6px 0 0;"></div>`).join('');
+  document.getElementById('chartInfo').innerText=payments.length?`Today: KES ${todayRev.toLocaleString()} from ${payments.filter(p=>p.status!=='Expired').length} payments`:'No payments yet today';
+}
+render();
+</script>
+</body>
+</html>

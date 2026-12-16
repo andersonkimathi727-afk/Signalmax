@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html><head><title>Transactions</title>
+<style>body{font-family:Arial;background:#111;color:#fff;padding:20px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #333;padding:10px} a{color:#ffaa00}</style>
+</head><body>
+<h2>Transactions</h2>
+<a href="/dashboard">← Dashboard</a> <a href="/transactions/add">+ New</a><br><br>
+<table><tr><th>ID</th><th>Customer</th><th>Amount</th><th>Reference</th><th>Status</th><th>Date</th></tr>
+{% for t in transactions %}
+<tr><td>{{ t.id }}</td><td>{{ t.customer_name or '-' }}</td><td>KSH {{ t.amount }}</td><td>{{ t.reference }}</td><td>{{ t.status }}</td><td>{{ t.created_at }}</td></tr>
+{% else %}
+<tr><td colspan="6">No transactions yet - sell a package to see it here</td></tr>
+{% endfor %}
+</table></body></html>

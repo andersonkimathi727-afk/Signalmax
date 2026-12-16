@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SignalMax - Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif}
+body{background:#0A0F0D;color:#fff;min-height:100vh;display:grid;place-items:center;padding:18px}
+.card{width:min(430px,100%);background:#121815;border:1px solid #1E2E26;border-radius:16px;padding:32px}
+.logo{font-size:28px;font-weight:800;text-align:center}
+.logo span{color:#00E676}
+.sub{text-align:center;color:#8A9A92;font-size:13px;margin:8px 0 22px}
+label{display:block;color:#B5C5D0;font-size:12px;margin-bottom:6px;font-weight:600}
+input{width:100%;padding:13px;background:#09120E;border:1px solid #1E2E26;border-radius:10px;color:#fff;outline:none;margin-bottom:16px;font-size:14px}
+input:focus{border-color:#00E676}
+button{width:100%;padding:13px;background:#00E676;color:#000;border:0;border-radius:10px;font-weight:800;font-size:15px;cursor:pointer}
+button:hover{background:#00ff7a}
+.error{background:rgba(255,82,82,.15);border:1px solid #FF5252;color:#FFC3C3;padding:12px;border-radius:10px;font-size:13px;font-weight:700;margin-bottom:16px;text-align:center}
+.success{background:rgba(0,230,118,.15);border:1px solid #00E676;color:#8CEAC4;padding:12px;border-radius:10px;font-size:13px;font-weight:700;margin-bottom:16px;text-align:center}
+.hint{text-align:center;color:#666;font-size:12px;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">Signal<span>Max</span></div>
+  <p class="sub">NALMAX WIFI • Admin Login</p>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for cat, msg in messages %}
+        <div class="{{ 'error' if cat == 'danger' else 'success' }}">{{ msg }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <form method="POST" action="/login">
+    <label>Username</label>
+    <input name="username" required placeholder="admin" autocomplete="username" value="admin">
+    <label>Password</label>
+    <input name="password" type="password" required placeholder="Enter password" autocomplete="current-password">
+    <button type="submit">Login →</button>
+  </form>
+
+  <p class="hint">Use password from your app.py<br>If you didn't change it, try: <b style="color:#fff">ChangeMe123!</b></p>
+</div>
+</body>
+</html>

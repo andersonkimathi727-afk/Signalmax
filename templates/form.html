@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Add Customer - ISP Manager{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Add New Customer</h1>
+<form method="POST" action="/customers/new" class="bg-white rounded-xl shadow p-6 max-w-2xl space-y-4">
+  <div class="grid grid-cols-2 gap-4">
+    <div><label class="text-sm text-gray-600">Full Name *</label><input name="full_name" required placeholder="e.g. John Wekesa" class="w-full border rounded-lg px-3 py-2 mt-1"></div>
+    <div><label class="text-sm text-gray-600">Phone (M-Pesa) *</label><input name="phone" required placeholder="0712345678" class="w-full border rounded-lg px-3 py-2 mt-1"></div>
+  </div>
+  <div class="grid grid-cols-2 gap-4">
+    <div><label class="text-sm text-gray-600">Email</label><input name="email" type="email" placeholder="john@gmail.com" class="w-full border rounded-lg px-3 py-2 mt-1"></div>
+    <div><label class="text-sm text-gray-600">Location / Estate</label><input name="location" placeholder="e.g. Sigalagala, near market" class="w-full border rounded-lg px-3 py-2 mt-1"></div>
+  </div>
+  <div class="grid grid-cols-2 gap-4">
+    <div><label class="text-sm text-gray-600">Router Username</label><input name="router_username" placeholder="Leave empty = use phone" class="w-full border rounded-lg px-3 py-2 mt-1"></div>
+    <div><label class="text-sm text-gray-600">ID / Passport (optional)</label><input name="national_id" placeholder="12345678" class="w-full border rounded-lg px-3 py-2 mt-1"></div>
+  </div>
+  <div><label class="text-sm text-gray-600">Package *</label>
+    <select name="package_id" required class="w-full border rounded-lg px-3 py-2 mt-1">
+      <option value="">-- Select Package --</option>
+      {% for pkg in packages %}
+      <option value="{{ pkg.id }}">{{ pkg.name }} - KES {{ "{:,.0f}".format(pkg.price) }} / {{ pkg.duration_days }} days ({{ pkg.speed_mbps }} Mbps)</option>
+      {% endfor %}
+    </select>
+    {% if not packages %}<p class="text-red-500 text-xs mt-1">No packages yet. Create packages first in Packages menu.</p>{% endif %}
+  </div>
+  <div><label class="text-sm text-gray-600">Notes</label><textarea name="notes" rows="2" placeholder="House number, router location..." class="w-full border rounded-lg px-3 py-2 mt-1"></textarea></div>
+  <button class="bg-blue-600 text-white px-6 py-2.5 rounded-lg w-full font-medium">Create Customer + Activate</button>
+  <p class="text-xs text-gray-400 text-center">Customer will be activated immediately. Payment can be recorded next.</p>
+</form>
+{% endblock %}
