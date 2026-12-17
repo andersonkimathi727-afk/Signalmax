@@ -8,180 +8,78 @@
 *{box-sizing:border-box;font-family:Arial,sans-serif}
 body{
   margin:0;color:#e8f0e8;
-  /* TOTAL DOTTED BLACK BACKGROUND - EMPTY AREA */
+  /* TOTAL DOTTED BLACK BACKGROUND - EMPTY AREA - STAYS BLACK */
   background-color:#000;
   background-image:radial-gradient(#2a2a2a 1.5px, transparent 1.5px);
   background-size:18px 18px;
   background-attachment:fixed;
   padding:10px;padding-bottom:80px
 }
-/* BOXES WITH WRITINGS - REMAIN DARK GREEN */
-.box{background:#1b2e22;border:1px solid rgba(76,175,80,0.35);border-radius:10px;padding:15px;margin:12px 0}
-.logo{background:#16261c;border:1px solid rgba(76,175,80,0.35);text-align:center;padding:8px;border-radius:8px}
-.logo h1{margin:0;color:#00ff6a;font-style:italic;font-family:Georgia,serif;letter-spacing:1px;text-shadow:0 0 12px #00ff6a}
-h2{margin:5px 0;text-align:center}
-input{width:90%;display:block;margin:12px auto;padding:13px;border:1px solid rgba(76,175,80,0.25);border-radius:6px;font-size:16px;background:#16281d;color:#e8f0e8}
-input::placeholder{color:#7d9a84}
-button{width:85%;display:block;margin:12px auto;padding:13px;border:0;border-radius:6px;font-size:16px;cursor:pointer}
-.blue{background:linear-gradient(90deg,#69f0ae,#00b0ff);color:#000;font-weight:bold}
-.login{background:#29b6f6;font-weight:bold;letter-spacing:3px}
-.redbtn{background:linear-gradient(90deg,#ff3d00,#76ff03);font-weight:bold}
+/* BOXES WITH WRITINGS - NOW DARK BROWN */
+.box{background:#2E1A0E;border:1px solid rgba(180,120,60,0.45);border-radius:10px;padding:15px;margin:12px 0}
+.logo{background:#2E1A0E;border:1px solid rgba(180,120,60,0.45);text-align:center;padding:8px;border-radius:8px}
+.logo h1{margin:0;color:#00ff6a;font-style:italic;font-family:Georgia,serif;letter-spacing:1px}
 
-/* ===== PACKAGES - EXACTLY LIKE YOUR PHOTO ===== */
-.packages{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
-.pkg{background:#fff;color:#000;text-align:center;padding:12px 4px 14px 4px;cursor:pointer;border-radius:2px;border:2px solid blue;min-height:105px}
-.pkg b{color:#00a651;display:block;font-size:16px;font-weight:700;line-height:1.2}
-.pkg span{color:#d50000;font-weight:700;display:block;margin:10px 0 12px 0;font-size:15px}
-.pkg small{color:#000;font-size:15px;display:block;line-height:1.2;font-weight:500}
-.pkg.selected{transform:scale(1.04);box-shadow:0 0 15px #00ff6a;border-color:#00ff6a !important}
-.pkg:nth-child(7n+1){border-color:#1a00ff}
-.pkg:nth-child(7n+2){border-color:#00c853}
-.pkg:nth-child(7n+3){border-color:#7b1fa2}
-.pkg:nth-child(7n+4){border-color:#1a00ff}
-.pkg:nth-child(7n+5){border-color:#ff0000}
-.pkg:nth-child(7n+6){border-color:#7b1fa2}
-.pkg:nth-child(7n+7){border-color:#ff0000}
+/* PACKAGES GRID */
+.packages{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+@media(max-width:600px){.packages{grid-template-columns:repeat(2,1fr)}}
 
-.row{display:flex;justify-content:space-between;padding:7px 0;color:#e8f0e8}
-.expired{color:red}.points{text-align:center}.points b{color:#00e676;font-size:22px}
-.tv{position:fixed;right:15px;bottom:25px;width:auto;background:#ff1744;color:#fff;padding:14px 20px;border-radius:30px;font-weight:bold;box-shadow:0 4px 15px rgba(0,0,0,.5);border:0}
-.center{text-align:center} a{color:#fff}
-.waiting{display:none;background:#fff3cd;color:#000;border-radius:10px;padding:18px;text-align:center;font-weight:700;line-height:1.6;margin:12px 0}
-.success{display:none;background:#00ff6a;color:#000;padding:15px;border-radius:10px;text-align:center;margin:12px 0;font-weight:900}
-@media(max-width:600px){.packages{grid-template-columns:repeat(4,1fr);gap:6px}.pkg{padding:10px 2px;min-height:100px}.pkg b{font-size:13px}.pkg span{font-size:12px}.pkg small{font-size:12px}}
+/* PACKAGE CARDS - NOW DARK GREY */
+.pkg{
+  background:#2B2B2B;
+  border:2px solid #555;
+  border-radius:8px;
+  padding:12px 5px;
+  text-align:center;
+  cursor:pointer;
+  color:#fff;
+}
+.pkg h3{margin:0;color:#00ff6a;font-size:16px}
+.pkg .price{color:#ff5c5c;font-weight:bold;margin:6px 0}
+.pkg .speed{color:#ddd;font-size:13px}
+.pkg:nth-child(1){border-color:#3b82f6}
+.pkg:nth-child(2){border-color:#22c55e}
+.pkg:nth-child(3){border-color:#a855f7}
+.pkg:nth-child(4){border-color:#3b82f6}
+.pkg:nth-child(5){border-color:#ef4444}
+.pkg:nth-child(6){border-color:#a855f7}
+.pkg:nth-child(7){border-color:#ef4444}
+
+input{width:100%;padding:12px;border-radius:8px;border:1px solid #555;background:#1a1a1a;color:#fff;outline:none}
+.btn{background:#e11d48;color:#fff;border:none;padding:12px 16px;border-radius:20px;font-weight:bold;cursor:pointer}
 </style>
 </head>
 <body>
 
 <div class="logo"><h1>SIGNALMAX WIFI</h1></div>
 
-<div class="box">
-<h2>How To Purchase:-.</h2>
-<p>1.Tap on your preffered package.<br>
-2.Enter your phone number<br>
-3.Click "PAY NOW"<br>
-4.Enter your m-pesa pin, wait for 30sec for mpesa authentication.</p>
-<p class="center">(CUSTOMER CARE CONTACT<br><a href="tel:0725661226">0725661226</a>)</p>
+<div class="box" style="text-align:center">
+<h2 style="margin:0">How To Purchase:-</h2>
+<p style="text-align:left;line-height:1.7">
+1. Tap on your preffered package.<br>
+2. Enter your phone number<br>
+3. Click "PAY NOW"<br>
+4. Enter your m-pesa pin, wait for 30sec for mpesa authentication.
+</p>
+<p>(CUSTOMER CARE CONTACT<br><u>0725661226</u>)</p>
 </div>
 
-<!-- PACKAGES FROM DATABASE -->
 <div class="packages">
-{% for p in packages %}
-<div class="pkg" onclick="buy(this,'{{ p['name'] }}',{{ p['price'] }})"><b>{{ p['name'] }}</b><span>KSH:{{ "{:,.0f}".format(p['price']) }}/-</span><small>{{ p['speed'] }}</small></div>
-{% else %}
-<div class="pkg"><b>No packages</b><span>Call 0725661226</span></div>
-{% endfor %}
+  <div class="pkg"><h3>1hour</h3><div class="price">KSH:5/-</div><div class="speed">MAX 7mbps</div></div>
+  <div class="pkg"><h3>2hours</h3><div class="price">KSH:10/-</div><div class="speed">MAX 7mbps</div></div>
+  <div class="pkg"><h3>4hours</h3><div class="price">KSH:20/-</div><div class="speed">MAX 7mbps</div></div>
+  <div class="pkg"><h3>12hours</h3><div class="price">KSH:30/-</div><div class="speed">MAX 7mbps</div></div>
+  <div class="pkg"><h3>24hours</h3><div class="price">KSH:40/-</div><div class="speed">MAX 10mbps</div></div>
+  <div class="pkg"><h3>Weekly</h3><div class="price">KSH:300/-</div><div class="speed">MAX 10mbps</div></div>
+  <div class="pkg"><h3>Monthly</h3><div class="price">KSH:900/-</div><div class="speed">MAX 10mbps</div></div>
 </div>
 
-<div class="box" id="payBox" style="display:none">
-<h2 id="selected"></h2>
-<input id="phone" placeholder="Enter phone number eg 0725661226" type="tel" maxlength="10">
-<button class="blue" onclick="payNow()">PAY NOW</button>
-<p class="center" style="font-size:12px">Send Money to <b>0725661226</b> - SIGNALMAX</p>
+<div class="box" style="text-align:center;position:relative">
+<p>Reconnect account<br><small>(Enter mpesa code below from the payment you made eg:QAH9QWWZRR.)</small></p>
+<input placeholder="Enter Mpesa Code you paid with">
+<br><br>
+<button class="btn" style="position:absolute;right:15px;bottom:15px">📺 Pay for a TV</button>
 </div>
 
-<div class="waiting" id="waitingBox">⏳ WAITING FOR YOUR PAYMENT...<br><span style="font-weight:400;font-size:13px">Checking for KSH <b id="waitAmt">5</b> from <b id="waitPhone"></b><br>Do not close page. Enter your M-Pesa PIN when prompted.</span><br><br><span style="font-size:28px" id="count">60</span> seconds</div>
-<div id="successBox" class="success"></div>
-
-<div class="box">
-<p class="center">Reconnect account<br>(Enter mpesa code below from the payment you made eg:QAH9QWWZRR.)</p>
-<input id="mpesaCode" placeholder="Enter Mpesa Code you paid with">
-<button class="redbtn" onclick="reconnect()">Reconnect</button>
-</div>
-
-<div class="box">
-<p class="center">Voucher recharge<br>(Call admin for voucher recharge incase your payment is not successful)</p>
-<input id="voucher" placeholder="Enter voucher code">
-<button class="blue" onclick="activateVoucher()">Activate voucher</button>
-</div>
-
-<div class="logo"><h1>SIGNALMAX WIFI</h1></div>
-
-<div class="box">
-<p class="center">(Enter your username plus password to login.)</p>
-<form action="#" method="post">
-<input name="username" placeholder="Username" required>
-<input name="password" type="password" placeholder="Password" required>
-<button class="login" type="submit">LOGIN</button>
-</form>
-</div>
-
-<div class="box">
-<h2 style="text-align:left">Account Status</h2>
-<div class="row"><span>Name:</span><span id="stName">-</span></div>
-<div class="row"><span>Plan:</span><span id="stPlan">-</span></div>
-<div class="row"><span>Expires:</span><span id="stExpire">-</span></div>
-<div class="row"><span>Time Left:</span><span class="expired" id="stLeft">Expired</span></div>
-<div class="row"><span>data:[STRIPPED]
-</div>
-
-<div class="box points">
-<h2 style="text-align:left">Points</h2>
-<p>Your Balance: <b>0</b><br>Worth: KES 0.00<br><span style="color:orange">Min 100 points needed</span></p>
-</div>
-
-<button class="tv" onclick="alert('Pay for a TV coming soon')">📺 Pay for a TV</button>
-
-<script>
-let pkg='', price=0, userPhone='';
-function buy(el,p,pr){
-  document.querySelectorAll('.pkg').forEach(b=>b.classList.remove('selected'));
-  el.classList.add('selected');
-  pkg=p; price=pr;
-  document.getElementById('payBox').style.display='block';
-  document.getElementById('selected').innerText=p+' - KSH '+pr;
-  document.getElementById('payBox').scrollIntoView({behavior:'smooth',block:'center'});
-  document.getElementById('phone').focus();
-}
-async function payNow(){
-  let ph=document.getElementById('phone').value.trim();
-  if(ph.length<10) return alert('Enter correct phone number');
-  userPhone=ph;
-  document.getElementById('payBox').style.display='none';
-  let w=document.getElementById('waitingBox'); w.style.display='block';
-  document.getElementById('waitAmt').innerText=price;
-  document.getElementById('waitPhone').innerText=ph;
-  w.scrollIntoView({behavior:'smooth'});
-  try{
-    let r=await fetch('/api/pay',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:ph,amount:price,plan:pkg})});
-    let d=await r.json();
-    if(!d.ok){ alert(d.message||'STK failed, try again'); w.style.display='none'; document.getElementById('payBox').style.display='block'; return; }
-  }catch(e){}
-  let c=60; let el=document.getElementById('count');
-  let timer=setInterval(async ()=>{
-    c--; el.innerText=c;
-    try{
-      let r=await fetch('/api/check?phone='+encodeURIComponent(userPhone)+'&amount='+price);
-      let d=await r.json();
-      if(d.status==='PAID'){
-        clearInterval(timer);
-        w.style.display='none';
-        document.getElementById('stName').innerText=userPhone;
-        document.getElementById('stPlan').innerText=d.plan+' @ KSH '+price;
-        document.getElementById('stExpire').innerText=d.expires;
-        let left=document.getElementById('stLeft'); left.innerText='Active - ONLINE'; left.style.color='#00ff6a';
-        let s=document.getElementById('successBox'); s.style.display='block';
-        s.innerHTML='✅ YOU ARE ONLINE!<br>Username: '+d.username+'<br>Password: '+d.password+'<br>Plan: '+d.plan+' - Expires: '+d.expires;
-        s.scrollIntoView({behavior:'smooth'});
-      }
-    }catch(e){}
-    if(c<=0){ clearInterval(timer); alert('Still waiting... If you already paid, use Reconnect or call 0725661226'); }
-  },2000);
-}
-function reconnect(){
-  let code=document.getElementById('mpesaCode').value.trim();
-  if(!code) return alert('Enter Mpesa Code');
-  alert('Reconnect request received for code: '+code+'\nIf you paid, call / WhatsApp 0725661226 for instant activation.');
-}
-async function activateVoucher(){
-  let v=document.getElementById('voucher').value.trim();
-  if(!v) return alert('Enter voucher code');
-  try{
-    let r=await fetch('/api/voucher',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:v})});
-    let d=await r.json();
-    alert(d.message||'Voucher checked');
-  }catch(e){ alert('Voucher error, try again'); }
-}
-</script>
 </body>
 </html>
