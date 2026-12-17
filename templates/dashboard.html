@@ -47,7 +47,11 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;padd
 <body>
 <aside class="sidebar">
   <div class="logo">Signal<span>Max</span></div>
-  <div class="isp-badge">ISP: <b>NALMAX WIFI</b><br><span style="font-size:11px;color:#8A9A92">Mtaani Internet • Sigalagala</span></div>
+  <div class="isp-badge" style="background:linear-gradient(135deg,#0f2a1a,#123a22);border:1px solid rgba(0,255,106,.4);padding:10px 12px">
+    <span style="color:#00ff6a;font-weight:900;font-size:13px;letter-spacing:.5px">ISP:</span>
+    <span style="background:linear-gradient(90deg,#00ff6a,#00e5ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-weight:900;font-size:15px;letter-spacing:.5px">SIGNALMAX</span><br>
+    <span style="font-size:11px;font-weight:800;letter-spacing:3px"><span style="color:#ffcc00">PUBLIC</span> <span style="color:#00e5ff">WIFI</span> <span style="color:#ff6b00">●</span></span>
+  </div>
   <nav class="menu">
     <a href="/dashboard" class="active">📊 Overview</a>
     <a href="/customers">👥 Customers</a>
@@ -136,7 +140,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;padd
     {% endif %}
     </div>
   </div>
-  <p style="text-align:center;color:#666;font-size:12px;margin:18px">NALMAX WIFI • Customer Care: 0725661226 • Powered by SignalMax</p>
+  <p style="text-align:center;color:#666;font-size:12px;margin:18px">SIGNALMAX • Customer Care: 0725661226 • Powered by SignalMax</p>
 </main>
 <script>
 const chartLabels = {{ chart_labels | default([], true) | tojson | safe }};
@@ -146,7 +150,6 @@ let myChart = null;
 if(ctx && chartData.length > 0){
   myChart = new Chart(ctx, {type:'line', data:{labels: chartLabels, datasets:[{label:'Revenue', data: chartData, borderColor:'#00E676', backgroundColor:'rgba(0,230,118,0.15)', fill:true, tension:0.4, borderWidth:2}]}, options:{plugins:{legend:{display:false}}, scales:{y:{grid:{color:'#1E2E26'}, ticks:{color:'#8A9A92'}}, x:{grid:{display:false}, ticks:{color:'#8A9A92'}}}}});
 }
-// LIVE POLLING - REAL INTERACTIONS EVERY 10 SECONDS
 let lastPending = {{ pending_payments or 0 }};
 let lastToday = {{ today_revenue or 0 }};
 function updateLive(){
@@ -165,16 +168,13 @@ function updateLive(){
     document.getElementById('routerStatus').textContent = d.router_status;
     document.getElementById('lastUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString();
     document.getElementById('liveClock').textContent = new Date().toLocaleTimeString();
-    // If new payment arrived, reload to show it + chart
     if(d.pending_payments !== lastPending || d.today_revenue !== lastToday){
       console.log('NEW REAL ACTIVITY!', d);
-      // Flash the card
       document.getElementById('todayRevenue').style.color = '#00E676';
       setTimeout(()=>{ location.reload(); }, 1500);
       lastPending = d.pending_payments;
       lastToday = d.today_revenue;
     }
-    // Update live feed
     if(d.recent && d.recent.length > 0){
       let html = '';
       d.recent.forEach(r=>{
