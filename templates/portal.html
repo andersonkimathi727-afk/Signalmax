@@ -13,16 +13,17 @@ body{
   background-size:18px 18px;
   background-attachment:fixed;
 }
-/* DARK BROWN BOXES - your style */
+/* FADED DARK GREEN BOXES - translucent, not solid */
 .box{
-  background:#2E1A0E;
-  border:1px solid rgba(180,120,60,0.45);
+  background:linear-gradient(135deg, rgba(0,77,37,0.82), rgba(0,40,20,0.72) 45%, rgba(0,90,45,0.55) 60%, rgba(0,25,12,0.85));
+  border:1px solid rgba(0,255,106,0.25);
   border-radius:10px;padding:14px 12px;margin:10px 0;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
 }
 .logo{
   text-align:center;padding:8px;margin:6px 0;
-  background:#2E1A0E;
-  border:1px solid rgba(180,120,60,0.45);
+  background:linear-gradient(135deg, rgba(0,77,37,0.82), rgba(0,40,20,0.72));
+  border:1px solid rgba(0,255,106,0.25);
   border-radius:6px;
 }
 .logo h1{
@@ -36,24 +37,25 @@ a{color:#fff}
 /* EXACT STRUCTURE - 4 TOP, 3 BOTTOM - ALWAYS ON PHONE */
 .packages{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 2px}
 .packages2{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 2px}
+/* PACKAGE BOXES - BACK TO WHITE */
 .pkg{
-  background:#2B2B2B;color:#fff;text-align:center;padding:10px 2px;cursor:pointer;
+  background:#fff;color:#000;text-align:center;padding:10px 2px;cursor:pointer;
   border:2px solid blue;font-size:14px;line-height:1.3;
   min-height:108px;display:flex;flex-direction:column;justify-content:center;
 }
-.pkg.active{border-color:#00ff6a !important;background:#3a3a3a}
-.pkg b{color:#00ff6a;display:block;font-size:15px}
-.pkg span{color:#ff5c5c;font-weight:700;display:block;margin:5px 0}
+.pkg.active{border-color:#00ff6a !important;background:#e8fff0}
+.pkg b{color:#00a651;display:block;font-size:15px}
+.pkg span{color:#e53935;font-weight:700;display:block;margin:5px 0}
 .packages .pkg:nth-child(1){border-color:#3b82f6}
 .packages .pkg:nth-child(2){border-color:#22c55e}
 .packages .pkg:nth-child(3){border-color:#a855f7}
 .packages .pkg:nth-child(4){border-color:#3b82f6}
-.packages2 .pkg:nth-child(1){border-color:#ef4444}
+.packages2 .pkg:nth-child(1){border-color:#e53935}
 .packages2 .pkg:nth-child(2){border-color:#a855f7}
-.packages2 .pkg:nth-child(3){border-color:#ef4444}
+.packages2 .pkg:nth-child(3){border-color:#e53935}
 input{
   width:92%;display:block;margin:14px auto;padding:12px;
-  border:1px solid #555;border-radius:4px;font-size:16px;outline:none;background:#1a1a1a;color:#fff;
+  border:1px solid #555;border-radius:4px;font-size:16px;outline:none;background:#fff;color:#000;
 }
 input:focus{border-color:#ff1744}
 button{
@@ -63,7 +65,7 @@ button{
 .reconnect{background:linear-gradient(90deg,#ff2d00,#ff9100,#c6ff00);color:#000;font-weight:bold}
 .activate{background:#00c853;font-weight:bold}
 .login{background:linear-gradient(90deg,#29b6f6,#00b0ff);font-weight:700;letter-spacing:2px}
-.row{display:flex;justify-content:space-between;padding:6px 2px;color:#ddd;font-size:15px}
+.row{display:flex;justify-content:space-between;padding:6px 2px;color:#fff;font-size:15px}
 .expired{color:#ff1744}
 .points{text-align:center;line-height:1.5}
 .points b{color:#00e676;font-size:20px}
@@ -132,14 +134,13 @@ button{
   </form>
 </div>
 
-<!-- STILL READING FROM YOUR DB - NOT HARDCODED -->
 <div class="box">
   <h2 style="text-align:left">Account Status</h2>
   <div class="row"><span>Name:</span><span id="dbName">Loading...</span></div>
   <div class="row"><span>Plan:</span><span id="dbPlan">Loading...</span></div>
   <div class="row"><span>Expires:</span><span id="dbExpires">Loading...</span></div>
   <div class="row"><span>Time Left:</span><span id="dbTimeLeft">Loading...</span></div>
-  <div class="row"><span>Data:</span><span id="dbData">Loading...</span></div>
+  <div class="row"><span>data:[STRIPPED] id="dbData">Loading...</span></div>
 </div>
 
 <div class="box">
@@ -148,7 +149,7 @@ button{
   <span style="color:#ffb300">Min 100 points needed</span></p>
 </div>
 
-<div class="box center" style="font-size:12px;color:#aaa">SIGNALMAX WIFI © 2026 | Customer Care: 0725661226</div>
+<div class="box center" style="font-size:12px;color:#ddd">SIGNALMAX WIFI © 2026 | Customer Care: 0725661226</div>
 
 <button class="tv" onclick="alert('Pay for a TV')">📺 Pay for a TV</button>
 
@@ -186,14 +187,10 @@ async function activateVoucher(){
   let data=await res.json().catch(()=>({}));
   alert(data.message||'Activating voucher: '+v);
 }
-
-// ===== LOAD REAL DETAILS FROM YOUR DB ON PAGE LOAD =====
 async function loadFromDB(){
   try{
     let res=await fetch('/api/account-status');
     let d=await res.json();
-    // Your backend should return: {name, plan, expires, timeLeft, data, points, worth}
-    // Supports both flat and nested: {user:{...}, points:...}
     let u=d.user||d.account||d;
     document.getElementById('dbName').innerText = u.name || d.name || '-';
     document.getElementById('dbPlan').innerText = u.plan || d.plan || '-';
@@ -205,7 +202,6 @@ async function loadFromDB(){
     document.getElementById('dbPoints').innerText = d.points ?? u.points ?? 0;
     document.getElementById('dbWorth').innerText = d.worth ?? u.worth ?? '0.00';
   }catch(e){
-    // If API not reachable, keep placeholders - don't show fake expired date
     document.getElementById('dbName').innerText='-';
     document.getElementById('dbPlan').innerText='-';
     document.getElementById('dbExpires').innerText='-';
