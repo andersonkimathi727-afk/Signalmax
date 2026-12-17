@@ -17,12 +17,9 @@ button{width:85%;display:block;margin:12px auto;padding:13px;border:0;border-rad
 .login{background:#29b6f6;font-weight:bold;letter-spacing:3px}
 .redbtn{background:linear-gradient(90deg,#ff3d00,#76ff03);font-weight:bold}
 .packages{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
-.packages2{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .pkg{background:#fff;color:#000;text-align:center;padding:10px 4px;border:2px solid blue;cursor:pointer;border-radius:6px}
 .pkg.selected{border-color:#00ff6a !important;transform:scale(1.04);box-shadow:0 0 15px #00ff6a}
 .pkg b{color:green;display:block}.pkg span{color:red;font-weight:bold;display:block;margin:6px 0}
-.pkg:nth-child(2){border-color:green}.pkg:nth-child(3),.pkg:nth-child(4){border-color:purple}
-.packages2 .pkg{border-color:red}.packages2 .pkg:nth-child(2){border-color:purple}
 .row{display:flex;justify-content:space-between;padding:7px 0;color:#ddd}
 .expired{color:red}.points{text-align:center}.points b{color:#00e676;font-size:22px}
 .tv{position:fixed;right:15px;bottom:25px;width:auto;background:#ff1744;color:#fff;padding:14px 20px;border-radius:30px;font-weight:bold;box-shadow:0 4px 15px rgba(0,0,0,.5);border:0}
@@ -45,17 +42,13 @@ button{width:85%;display:block;margin:12px auto;padding:13px;border:0;border-rad
 <p class="center">(CUSTOMER CARE CONTACT<br><a href="tel:0725661226">0725661226</a>)</p>
 </div>
 
+<!-- NO HARDCODED PRICES HERE - ALL COME FROM DATABASE -->
 <div class="packages">
-<div class="pkg" onclick="buy(this,'1hour',5)"><b>1hour</b><span>KSH:5/-</span>MAX<br>7mbps</div>
-<div class="pkg" onclick="buy(this,'2hours',10)"><b>2hours</b><span>KSH:10/-</span>MAX<br>7mbps</div>
-<div class="pkg" onclick="buy(this,'4hours',20)"><b>4hours</b><span>KSH:20/-</span>MAX<br>7mbps</div>
-<div class="pkg" onclick="buy(this,'12hours',30)"><b>12hours</b><span>KSH:30/-</span>MAX<br>7mbps</div>
-</div>
-
-<div class="packages2">
-<div class="pkg" onclick="buy(this,'24hours',40)"><b>24hours</b><span>KSH:40/-</span>MAX 10mbps</div>
-<div class="pkg" onclick="buy(this,'Weekly',300)"><b>Weekly</b><span>KSH:300/-</span>MAX 10mbps</div>
-<div class="pkg" onclick="buy(this,'Monthly',900)"><b>Monthly</b><span>KSH:900/-</span>MAX 10mbps</div>
+{% for p in packages %}
+<div class="pkg" onclick="buy(this,'{{ p['name'] }}',{{ p['price'] }})"><b>{{ p['name'] }}</b><span>KSH:{{ "{:,.0f}".format(p['price']) }}/-</span>{{ p['speed'] }}<br>{{ p['description'] or '' }}</div>
+{% else %}
+<div class="pkg"><b>No packages</b><span>Call 0725661226</span></div>
+{% endfor %}
 </div>
 
 <div class="box" id="payBox" style="display:none">
@@ -84,7 +77,6 @@ button{width:85%;display:block;margin:12px auto;padding:13px;border:0;border-rad
 
 <div class="box">
 <p class="center">(Enter your username plus password to login.)</p>
-<!-- MikroTik: change action to $(link-login-only) -->
 <form action="#" method="post">
 <input name="username" placeholder="Username" required>
 <input name="password" type="password" placeholder="Password" required>
@@ -98,7 +90,7 @@ button{width:85%;display:block;margin:12px auto;padding:13px;border:0;border-rad
 <div class="row"><span>Plan:</span><span id="stPlan">-</span></div>
 <div class="row"><span>Expires:</span><span id="stExpire">-</span></div>
 <div class="row"><span>Time Left:</span><span class="expired" id="stLeft">Expired</span></div>
-<div class="row"><span>Data:</span><span>-</span></div>
+<div class="row"><span>data:[STRIPPED]
 </div>
 
 <div class="box points">
@@ -109,7 +101,7 @@ button{width:85%;display:block;margin:12px auto;padding:13px;border:0;border-rad
 <button class="tv" onclick="alert('Pay for a TV coming soon')">📺 Pay for a TV</button>
 
 <script>
-let pkg='1hour', price=5, userPhone='';
+let pkg='', price=0, userPhone='';
 function buy(el,p,pr){
   document.querySelectorAll('.pkg').forEach(b=>b.classList.remove('selected'));
   el.classList.add('selected');
@@ -132,7 +124,7 @@ async function payNow(){
     let r=await fetch('/api/pay',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:ph,amount:price,plan:pkg})});
     let d=await r.json();
     if(!d.ok){ alert(d.message||'STK failed, try again'); w.style.display='none'; document.getElementById('payBox').style.display='block'; return; }
-  }catch(e){ /* STK may still be sent, keep waiting */ }
+  }catch(e){}
   let c=60; let el=document.getElementById('count');
   let timer=setInterval(async ()=>{
     c--; el.innerText=c;
