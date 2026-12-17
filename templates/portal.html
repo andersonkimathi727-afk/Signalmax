@@ -8,32 +8,22 @@
 *{box-sizing:border-box;font-family:Arial,sans-serif}
 body{
   margin:0;color:#e8f0e8;
-  /* TOTAL DOTTED BLACK BACKGROUND - EMPTY AREA - STAYS BLACK */
   background-color:#000;
   background-image:radial-gradient(#2a2a2a 1.5px, transparent 1.5px);
   background-size:18px 18px;
   background-attachment:fixed;
   padding:10px;padding-bottom:80px
 }
-/* BOXES WITH WRITINGS - NOW DARK BROWN */
+/* BOXES WITH WRITINGS - DARK BROWN */
 .box{background:#2E1A0E;border:1px solid rgba(180,120,60,0.45);border-radius:10px;padding:15px;margin:12px 0}
 .logo{background:#2E1A0E;border:1px solid rgba(180,120,60,0.45);text-align:center;padding:8px;border-radius:8px}
 .logo h1{margin:0;color:#00ff6a;font-style:italic;font-family:Georgia,serif;letter-spacing:1px}
-
-/* PACKAGES GRID */
+.logo p{margin:0;color:#fff;font-size:13px}
 .packages{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
 @media(max-width:600px){.packages{grid-template-columns:repeat(2,1fr)}}
-
-/* PACKAGE CARDS - NOW DARK GREY */
-.pkg{
-  background:#2B2B2B;
-  border:2px solid #555;
-  border-radius:8px;
-  padding:12px 5px;
-  text-align:center;
-  cursor:pointer;
-  color:#fff;
-}
+/* PACKAGES - DARK GREY */
+.pkg{background:#2B2B2B;border:2px solid #555;border-radius:8px;padding:12px 5px;text-align:center;cursor:pointer;color:#fff}
+.pkg.active{border-color:#00ff6a;background:#3a3a3a}
 .pkg h3{margin:0;color:#00ff6a;font-size:16px}
 .pkg .price{color:#ff5c5c;font-weight:bold;margin:6px 0}
 .pkg .speed{color:#ddd;font-size:13px}
@@ -44,14 +34,16 @@ body{
 .pkg:nth-child(5){border-color:#ef4444}
 .pkg:nth-child(6){border-color:#a855f7}
 .pkg:nth-child(7){border-color:#ef4444}
-
 input{width:100%;padding:12px;border-radius:8px;border:1px solid #555;background:#1a1a1a;color:#fff;outline:none}
-.btn{background:#e11d48;color:#fff;border:none;padding:12px 16px;border-radius:20px;font-weight:bold;cursor:pointer}
+.btn-green{background:#00c853;color:#fff;border:none;padding:14px;width:100%;border-radius:8px;font-weight:bold;font-size:16px;cursor:pointer;margin-top:10px}
+.btn-red{background:#e11d48;color:#fff;border:none;padding:12px 16px;border-radius:20px;font-weight:bold;cursor:pointer}
+.btn-dark{background:#222;color:#fff;border:1px solid #555;padding:12px;width:100%;border-radius:8px;cursor:pointer;margin-top:10px}
+.footer{text-align:center;color:#aaa;font-size:12px;margin-top:20px}
 </style>
 </head>
 <body>
 
-<div class="logo"><h1>SIGNALMAX WIFI</h1></div>
+<div class="logo"><h1>SIGNALMAX WIFI</h1><p>Fast • Reliable • Affordable</p></div>
 
 <div class="box" style="text-align:center">
 <h2 style="margin:0">How To Purchase:-</h2>
@@ -64,22 +56,74 @@ input{width:100%;padding:12px;border-radius:8px;border:1px solid #555;background
 <p>(CUSTOMER CARE CONTACT<br><u>0725661226</u>)</p>
 </div>
 
+<!-- PACKAGES -->
 <div class="packages">
-  <div class="pkg"><h3>1hour</h3><div class="price">KSH:5/-</div><div class="speed">MAX 7mbps</div></div>
-  <div class="pkg"><h3>2hours</h3><div class="price">KSH:10/-</div><div class="speed">MAX 7mbps</div></div>
-  <div class="pkg"><h3>4hours</h3><div class="price">KSH:20/-</div><div class="speed">MAX 7mbps</div></div>
-  <div class="pkg"><h3>12hours</h3><div class="price">KSH:30/-</div><div class="speed">MAX 7mbps</div></div>
-  <div class="pkg"><h3>24hours</h3><div class="price">KSH:40/-</div><div class="speed">MAX 10mbps</div></div>
-  <div class="pkg"><h3>Weekly</h3><div class="price">KSH:300/-</div><div class="speed">MAX 10mbps</div></div>
-  <div class="pkg"><h3>Monthly</h3><div class="price">KSH:900/-</div><div class="speed">MAX 10mbps</div></div>
+  <div class="pkg" onclick="selectPkg(this,'1hour',5)"><h3>1hour</h3><div class="price">KSH:5/-</div><div class="speed">MAX 7mbps</div></div>
+  <div class="pkg" onclick="selectPkg(this,'2hours',10)"><h3>2hours</h3><div class="price">KSH:10/-</div><div class="speed">MAX 7mbps</div></div>
+  <div class="pkg" onclick="selectPkg(this,'4hours',20)"><h3>4hours</h3><div class="price">KSH:20/-</div><div class="speed">MAX 7mbps</div></div>
+  <div class="pkg" onclick="selectPkg(this,'12hours',30)"><h3>12hours</h3><div class="price">KSH:30/-</div><div class="speed">MAX 7mbps</div></div>
+  <div class="pkg" onclick="selectPkg(this,'24hours',40)"><h3>24hours</h3><div class="price">KSH:40/-</div><div class="speed">MAX 10mbps</div></div>
+  <div class="pkg" onclick="selectPkg(this,'Weekly',300)"><h3>Weekly</h3><div class="price">KSH:300/-</div><div class="speed">MAX 10mbps</div></div>
+  <div class="pkg" onclick="selectPkg(this,'Monthly',900)"><h3>Monthly</h3><div class="price">KSH:900/-</div><div class="speed">MAX 10mbps</div></div>
 </div>
 
-<div class="box" style="text-align:center;position:relative">
-<p>Reconnect account<br><small>(Enter mpesa code below from the payment you made eg:QAH9QWWZRR.)</small></p>
-<input placeholder="Enter Mpesa Code you paid with">
-<br><br>
-<button class="btn" style="position:absolute;right:15px;bottom:15px">📺 Pay for a TV</button>
+<!-- PHONE + PAY NOW - THIS IS THE LOWER PART I CUT BEFORE -->
+<div class="box">
+  <label>Selected Package: <b id="selectedText" style="color:#00ff6a">None - Tap a package above</b></label><br><br>
+  <label>Enter Phone Number</label><br>
+  <input id="phone" placeholder="e.g. 0725661226" type="tel">
+  <button class="btn-green" onclick="payNow()">PAY NOW</button>
+  <p id="status" style="text-align:center;color:#ffcc00"></p>
 </div>
+
+<!-- RECONNECT -->
+<div class="box" style="text-align:center">
+  <p style="margin:0;font-weight:bold">Reconnect account</p>
+  <p><small>(Enter mpesa code below from the payment you made eg:QAH9QWWZRR.)</small></p>
+  <input id="mpesaCode" placeholder="Enter Mpesa Code you paid with">
+  <button class="btn-dark" onclick="reconnect()">RECONNECT</button>
+  <p id="reconnectStatus" style="color:#ffcc00"></p>
+</div>
+
+<!-- PAY FOR TV + SUPPORT -->
+<div class="box" style="text-align:center;position:relative;padding-bottom:65px">
+  <p style="margin:0">Already paid but no internet? Tap reconnect above.</p>
+  <br>
+  <button class="btn-red" style="position:absolute;right:15px;bottom:15px" onclick="payForTV()">📺 Pay for a TV</button>
+</div>
+
+<div class="footer">
+  SIGNALMAX WIFI © 2026 | Customer Care: 0725661226<br>
+  Powered by SIGNALMAX
+</div>
+
+<script>
+let selectedPkg = null;
+let selectedPrice = 0;
+function selectPkg(el, name, price){
+  document.querySelectorAll('.pkg').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  selectedPkg = name;
+  selectedPrice = price;
+  document.getElementById('selectedText').innerText = name + ' - KSH ' + price;
+}
+function payNow(){
+  let phone = document.getElementById('phone').value;
+  if(!selectedPkg){ alert('Please select a package first'); return; }
+  if(!phone || phone.length < 10){ alert('Enter valid phone number'); return; }
+  document.getElementById('status').innerText = 'Sending M-PESA prompt to ' + phone + ' for ' + selectedPkg + '...';
+  // Put your STK push / API call here
+}
+function reconnect(){
+  let code = document.getElementById('mpesaCode').value;
+  if(!code){ alert('Enter Mpesa Code'); return; }
+  document.getElementById('reconnectStatus').innerText = 'Checking code ' + code + '...';
+  // Put your reconnect API call here
+}
+function payForTV(){
+  alert('Pay for TV - Coming soon / Connect your TV package');
+}
+</script>
 
 </body>
 </html>
