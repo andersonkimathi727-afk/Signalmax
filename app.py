@@ -115,7 +115,7 @@ def create_mikrotik_user(username, password, plan):
         return False
 
 def make_user_pass(phone):
-    username = "NAL" + str(random.randint(1000,9999))
+    username = "SIG" + str(random.randint(1000,9999))
     password = ''.join(random.choices(string.digits, k=4))
     return username, password
 
@@ -130,7 +130,7 @@ def auto_approve_payment(payment_id):
     expires = (datetime.now() + timedelta(hours=hrs)).strftime('%Y-%m-%d %H:%M')
     create_mikrotik_user(username, password, row['plan'])
     db.execute("UPDATE payments SET status='PAID', username=?, password=?, expires=? WHERE id=?", (username, password, expires, payment_id))
-    db.execute("INSERT INTO transactions (customer_id,amount,reference,description,status,created_at) VALUES (NULL,?,?,?,'Completed',?)", (row['amount'], f"TILL {row['phone']}", f"NALMAX {row['plan']} - {username}", datetime.now().isoformat(timespec='seconds')))
+    db.execute("INSERT INTO transactions (customer_id,amount,reference,description,status,created_at) VALUES (NULL,?,?,?,'Completed',?)", (row['amount'], f"TILL {row['phone']}", f"SIGNALMAX {row['plan']} - {username}", datetime.now().isoformat(timespec='seconds')))
     exists = db.execute("SELECT id FROM customers WHERE phone=?", (row['phone'],)).fetchone()
     if not exists:
         db.execute("INSERT INTO customers (name,phone,package,status,expiry,created_at) VALUES (?,?,?,?,?,?)", (row['phone'], row['phone'], row['plan'], 'Active', expires, datetime.now().isoformat(timespec='seconds')))
@@ -196,7 +196,7 @@ def send_stk_push(phone, amount, plan):
     password = base64.b64encode(f"{DARAJA_SHORTCODE}{DARAJA_PASSKEY}{timestamp}".encode()).decode()
     token = daraja_token()
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
-    payload = {"BusinessShortCode": DARAJA_SHORTCODE, "Password": password, "Timestamp": timestamp, "TransactionType": "CustomerBuyGoodsOnline", "Amount": int(amount), "PartyA": phone, "PartyB": DARAJA_SHORTCODE, "PhoneNumber": phone, "CallBackURL": DARAJA_CALLBACK_URL, "AccountReference": f"NALMAX-{plan}", "TransactionDesc": f"NALMAX WIFI {plan}"}
+    payload = {"BusinessShortCode": DARAJA_SHORTCODE, "Password": password, "Timestamp": timestamp, "TransactionType": "CustomerBuyGoodsOnline", "Amount": int(amount), "PartyA": phone, "PartyB": DARAJA_SHORTCODE, "PhoneNumber": phone, "CallBackURL": DARAJA_CALLBACK_URL, "AccountReference": f"SIGNALMAX-{plan}", "TransactionDesc": f"SIGNALMAX WIFI {plan}"}
     url = f"{DARAJA_BASE_URL}/mpesa/stkpush/v1/processrequest"
     r = requests.post(url, json=payload, headers=headers, timeout=20)
     print("STK Response:", r.text)
@@ -330,7 +330,6 @@ def add_router():
         return redirect(url_for('routers'))
     return render_template('add_router.html')
 
-# ===== PACKAGES - WITH EDIT + DELETE - READY MADE =====
 @app.route('/packages')
 @login_required
 def packages():
@@ -439,9 +438,11 @@ def add_invoice():
     cust = get_db().execute('SELECT id,name FROM customers ORDER BY name').fetchall()
     return render_template('add_invoice.html', customers=cust)
 
+# ===== PORTAL - FIXED ONCE AND FOR ALL - READS FROM DB =====
 @app.route('/portal')
 def portal():
-    return render_template('portal.html', mpesa_number=MPESA_NUMBER)
+    rows = get_db().execute('SELECT * FROM packages WHERE status="Active" ORDER BY price ASC').fetchall()
+    return render_template('portal.html', mpesa_number=MPESA_NUMBER, packages=rows)
 
 @app.route('/api/pay', methods=['POST'])
 def api_pay():
