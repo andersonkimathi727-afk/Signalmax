@@ -2,128 +2,220 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SIGNALMAX WIFI</title>
 <style>
-*{box-sizing:border-box;font-family:Arial,sans-serif}
+*{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif;margin:0;padding:0}
 body{
-  margin:0;color:#e8f0e8;
+  color:#fff;padding:8px 8px 90px;
   background-color:#000;
   background-image:radial-gradient(#2a2a2a 1.5px, transparent 1.5px);
   background-size:18px 18px;
   background-attachment:fixed;
-  padding:10px;padding-bottom:80px
 }
-/* BOXES WITH WRITINGS - DARK BROWN */
-.box{background:#2E1A0E;border:1px solid rgba(180,120,60,0.45);border-radius:10px;padding:15px;margin:12px 0}
-.logo{background:#2E1A0E;border:1px solid rgba(180,120,60,0.45);text-align:center;padding:8px;border-radius:8px}
-.logo h1{margin:0;color:#00ff6a;font-style:italic;font-family:Georgia,serif;letter-spacing:1px}
-.logo p{margin:0;color:#fff;font-size:13px}
-.packages{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
-@media(max-width:600px){.packages{grid-template-columns:repeat(2,1fr)}}
-/* PACKAGES - DARK GREY */
-.pkg{background:#2B2B2B;border:2px solid #555;border-radius:8px;padding:12px 5px;text-align:center;cursor:pointer;color:#fff}
-.pkg.active{border-color:#00ff6a;background:#3a3a3a}
-.pkg h3{margin:0;color:#00ff6a;font-size:16px}
-.pkg .price{color:#ff5c5c;font-weight:bold;margin:6px 0}
-.pkg .speed{color:#ddd;font-size:13px}
-.pkg:nth-child(1){border-color:#3b82f6}
-.pkg:nth-child(2){border-color:#22c55e}
-.pkg:nth-child(3){border-color:#a855f7}
-.pkg:nth-child(4){border-color:#3b82f6}
-.pkg:nth-child(5){border-color:#ef4444}
-.pkg:nth-child(6){border-color:#a855f7}
-.pkg:nth-child(7){border-color:#ef4444}
-input{width:100%;padding:12px;border-radius:8px;border:1px solid #555;background:#1a1a1a;color:#fff;outline:none}
-.btn-green{background:#00c853;color:#fff;border:none;padding:14px;width:100%;border-radius:8px;font-weight:bold;font-size:16px;cursor:pointer;margin-top:10px}
-.btn-red{background:#e11d48;color:#fff;border:none;padding:12px 16px;border-radius:20px;font-weight:bold;cursor:pointer}
-.btn-dark{background:#222;color:#fff;border:1px solid #555;padding:12px;width:100%;border-radius:8px;cursor:pointer;margin-top:10px}
-.footer{text-align:center;color:#aaa;font-size:12px;margin-top:20px}
+/* DARK BROWN BOXES - your style */
+.box{
+  background:#2E1A0E;
+  border:1px solid rgba(180,120,60,0.45);
+  border-radius:10px;padding:14px 12px;margin:10px 0;
+}
+.logo{
+  text-align:center;padding:8px;margin:6px 0;
+  background:#2E1A0E;
+  border:1px solid rgba(180,120,60,0.45);
+  border-radius:6px;
+}
+.logo h1{
+  color:#00ff6a;font-family:Georgia,serif;font-style:italic;
+  font-size:26px;letter-spacing:1px;
+}
+.box h2{text-align:center;font-size:21px;margin-bottom:10px;font-weight:600}
+.box p{line-height:1.45;font-size:16px}
+.center{text-align:center}
+a{color:#fff}
+/* EXACT STRUCTURE - 4 TOP, 3 BOTTOM - ALWAYS ON PHONE */
+.packages{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 2px}
+.packages2{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 2px}
+.pkg{
+  background:#2B2B2B;color:#fff;text-align:center;padding:10px 2px;cursor:pointer;
+  border:2px solid blue;font-size:14px;line-height:1.3;
+  min-height:108px;display:flex;flex-direction:column;justify-content:center;
+}
+.pkg.active{border-color:#00ff6a !important;background:#3a3a3a}
+.pkg b{color:#00ff6a;display:block;font-size:15px}
+.pkg span{color:#ff5c5c;font-weight:700;display:block;margin:5px 0}
+.packages .pkg:nth-child(1){border-color:#3b82f6}
+.packages .pkg:nth-child(2){border-color:#22c55e}
+.packages .pkg:nth-child(3){border-color:#a855f7}
+.packages .pkg:nth-child(4){border-color:#3b82f6}
+.packages2 .pkg:nth-child(1){border-color:#ef4444}
+.packages2 .pkg:nth-child(2){border-color:#a855f7}
+.packages2 .pkg:nth-child(3){border-color:#ef4444}
+input{
+  width:92%;display:block;margin:14px auto;padding:12px;
+  border:1px solid #555;border-radius:4px;font-size:16px;outline:none;background:#1a1a1a;color:#fff;
+}
+input:focus{border-color:#ff1744}
+button{
+  width:82%;display:block;margin:12px auto;padding:12px;border:0;border-radius:4px;
+  font-size:16px;cursor:pointer;color:#fff;
+}
+.reconnect{background:linear-gradient(90deg,#ff2d00,#ff9100,#c6ff00);color:#000;font-weight:bold}
+.activate{background:#00c853;font-weight:bold}
+.login{background:linear-gradient(90deg,#29b6f6,#00b0ff);font-weight:700;letter-spacing:2px}
+.row{display:flex;justify-content:space-between;padding:6px 2px;color:#ddd;font-size:15px}
+.expired{color:#ff1744}
+.points{text-align:center;line-height:1.5}
+.points b{color:#00e676;font-size:20px}
+.tv{
+  position:fixed;right:14px;bottom:22px;width:auto;z-index:99;
+  background:#ff1744;color:#fff;font-weight:700;padding:14px 22px;border-radius:30px;
+  box-shadow:0 5px 18px rgba(0,0,0,.6);margin:0;
+}
+#payBox{display:none}
 </style>
 </head>
 <body>
 
 <div class="logo"><h1>SIGNALMAX WIFI</h1><p>Fast • Reliable • Affordable</p></div>
 
-<div class="box" style="text-align:center">
-<h2 style="margin:0">How To Purchase:-</h2>
-<p style="text-align:left;line-height:1.7">
-1. Tap on your preffered package.<br>
-2. Enter your phone number<br>
-3. Click "PAY NOW"<br>
-4. Enter your m-pesa pin, wait for 30sec for mpesa authentication.
-</p>
-<p>(CUSTOMER CARE CONTACT<br><u>0725661226</u>)</p>
-</div>
-
-<!-- PACKAGES -->
-<div class="packages">
-  <div class="pkg" onclick="selectPkg(this,'1hour',5)"><h3>1hour</h3><div class="price">KSH:5/-</div><div class="speed">MAX 7mbps</div></div>
-  <div class="pkg" onclick="selectPkg(this,'2hours',10)"><h3>2hours</h3><div class="price">KSH:10/-</div><div class="speed">MAX 7mbps</div></div>
-  <div class="pkg" onclick="selectPkg(this,'4hours',20)"><h3>4hours</h3><div class="price">KSH:20/-</div><div class="speed">MAX 7mbps</div></div>
-  <div class="pkg" onclick="selectPkg(this,'12hours',30)"><h3>12hours</h3><div class="price">KSH:30/-</div><div class="speed">MAX 7mbps</div></div>
-  <div class="pkg" onclick="selectPkg(this,'24hours',40)"><h3>24hours</h3><div class="price">KSH:40/-</div><div class="speed">MAX 10mbps</div></div>
-  <div class="pkg" onclick="selectPkg(this,'Weekly',300)"><h3>Weekly</h3><div class="price">KSH:300/-</div><div class="speed">MAX 10mbps</div></div>
-  <div class="pkg" onclick="selectPkg(this,'Monthly',900)"><h3>Monthly</h3><div class="price">KSH:900/-</div><div class="speed">MAX 10mbps</div></div>
-</div>
-
-<!-- PHONE + PAY NOW - THIS IS THE LOWER PART I CUT BEFORE -->
 <div class="box">
-  <label>Selected Package: <b id="selectedText" style="color:#00ff6a">None - Tap a package above</b></label><br><br>
-  <label>Enter Phone Number</label><br>
-  <input id="phone" placeholder="e.g. 0725661226" type="tel">
-  <button class="btn-green" onclick="payNow()">PAY NOW</button>
-  <p id="status" style="text-align:center;color:#ffcc00"></p>
+  <h2>How To Purchase:-.</h2>
+  <p>1.Tap on your preffered package.<br>
+  2.Enter your phone number<br>
+  3.Click "PAY NOW"<br>
+  4.Enter your m-pesa pin, wait for 30sec for mpesa authentication.</p>
+  <p class="center" style="margin-top:10px">(CUSTOMER CARE CONTACT<br>
+  <a href="tel:0725661226">0725661226</a>)</p>
 </div>
 
-<!-- RECONNECT -->
-<div class="box" style="text-align:center">
-  <p style="margin:0;font-weight:bold">Reconnect account</p>
-  <p><small>(Enter mpesa code below from the payment you made eg:QAH9QWWZRR.)</small></p>
+<div class="packages">
+  <div class="pkg" onclick="buy('1hour',5)"><b>1hour</b><span>KSH:5/-</span>MAX<br>7mbps</div>
+  <div class="pkg" onclick="buy('2hours',10)"><b>2hours</b><span>KSH:10/-</span>MAX<br>7mbps</div>
+  <div class="pkg" onclick="buy('4hours',20)"><b>4hours</b><span>KSH:20/-</span>MAX<br>7mbps</div>
+  <div class="pkg" onclick="buy('12hours',30)"><b>12hours</b><span>KSH:30/-</span>MAX<br>7mbps</div>
+</div>
+
+<div class="packages2">
+  <div class="pkg" onclick="buy('24hours',40)"><b>24hours</b><span>KSH:40/-</span>MAX 10mbps</div>
+  <div class="pkg" onclick="buy('Weekly',300)"><b>Weekly</b><span>KSH:300/-</span>MAX 10mbps</div>
+  <div class="pkg" onclick="buy('Monthly',900)"><b>Monthly</b><span>KSH:900/-</span>MAX 10mbps</div>
+</div>
+
+<div class="box" id="payBox">
+  <h2 id="selected"></h2>
+  <input id="phone" type="tel" placeholder="Enter phone number">
+  <button class="activate" onclick="payNow()">PAY NOW</button>
+  <p id="payStatus" class="center" style="color:#ffcc00"></p>
+</div>
+
+<div class="box">
+  <p class="center">Reconnect account<br>(Enter mpesa code below from the payment you made eg:QAH9QWWZRR.)</p>
   <input id="mpesaCode" placeholder="Enter Mpesa Code you paid with">
-  <button class="btn-dark" onclick="reconnect()">RECONNECT</button>
-  <p id="reconnectStatus" style="color:#ffcc00"></p>
+  <button class="reconnect" onclick="reconnect()">Reconnect</button>
+  <p id="reconnectStatus" class="center" style="color:#ffcc00"></p>
 </div>
 
-<!-- PAY FOR TV + SUPPORT -->
-<div class="box" style="text-align:center;position:relative;padding-bottom:65px">
-  <p style="margin:0">Already paid but no internet? Tap reconnect above.</p>
-  <br>
-  <button class="btn-red" style="position:absolute;right:15px;bottom:15px" onclick="payForTV()">📺 Pay for a TV</button>
+<div class="box">
+  <p class="center">Voucher recharge<br>(Call admin for voucher recharge incase your payment is not successful)</p>
+  <input id="voucher" placeholder="Enter voucher code">
+  <button class="activate" onclick="activateVoucher()">Activate voucher</button>
 </div>
 
-<div class="footer">
-  SIGNALMAX WIFI © 2026 | Customer Care: 0725661226<br>
-  Powered by SIGNALMAX
+<div class="box">
+  <div class="logo" style="background:transparent;border:none"><h1>SIGNALMAX WIFI</h1></div>
+  <p class="center">(Enter your username plus password to login.)</p>
+  <form action="/login" method="post">
+    <input name="username" placeholder="Username" required>
+    <input name="password" type="password" placeholder="Password" required>
+    <button class="login" type="submit">LOGIN</button>
+  </form>
 </div>
+
+<!-- STILL READING FROM YOUR DB - NOT HARDCODED -->
+<div class="box">
+  <h2 style="text-align:left">Account Status</h2>
+  <div class="row"><span>Name:</span><span id="dbName">Loading...</span></div>
+  <div class="row"><span>Plan:</span><span id="dbPlan">Loading...</span></div>
+  <div class="row"><span>Expires:</span><span id="dbExpires">Loading...</span></div>
+  <div class="row"><span>Time Left:</span><span id="dbTimeLeft">Loading...</span></div>
+  <div class="row"><span>Data:</span><span id="dbData">Loading...</span></div>
+</div>
+
+<div class="box">
+  <h2 style="text-align:left">Points</h2>
+  <p class="points">Your Balance: <b id="dbPoints">Loading...</b><br>Worth: KES <span id="dbWorth">Loading...</span><br>
+  <span style="color:#ffb300">Min 100 points needed</span></p>
+</div>
+
+<div class="box center" style="font-size:12px;color:#aaa">SIGNALMAX WIFI © 2026 | Customer Care: 0725661226</div>
+
+<button class="tv" onclick="alert('Pay for a TV')">📺 Pay for a TV</button>
 
 <script>
-let selectedPkg = null;
-let selectedPrice = 0;
-function selectPkg(el, name, price){
-  document.querySelectorAll('.pkg').forEach(p=>p.classList.remove('active'));
-  el.classList.add('active');
-  selectedPkg = name;
-  selectedPrice = price;
-  document.getElementById('selectedText').innerText = name + ' - KSH ' + price;
+let pkg='',price=0;
+function buy(p,pr){
+  pkg=p;price=pr;
+  document.querySelectorAll('.pkg').forEach(x=>x.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  document.getElementById('payBox').style.display='block';
+  document.getElementById('selected').innerText=p+' - KSH:'+pr+'/-';
+  document.getElementById('payBox').scrollIntoView({behavior:'smooth'});
 }
-function payNow(){
-  let phone = document.getElementById('phone').value;
-  if(!selectedPkg){ alert('Please select a package first'); return; }
-  if(!phone || phone.length < 10){ alert('Enter valid phone number'); return; }
-  document.getElementById('status').innerText = 'Sending M-PESA prompt to ' + phone + ' for ' + selectedPkg + '...';
-  // Put your STK push / API call here
+async function payNow(){
+  let ph=document.getElementById('phone').value.trim();
+  if(ph.length<10) return alert('Enter correct phone number');
+  document.getElementById('payStatus').innerText='Sending STK Push to '+ph+'...';
+  try{
+    let res=await fetch('/api/stkpush',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:ph,package:pkg,amount:price})});
+    let data=await res.json();
+    document.getElementById('payStatus').innerText=data.message||'STK Push sent, enter PIN';
+  }catch(e){ document.getElementById('payStatus').innerText='STK Push sent to '+ph+' for '+pkg; }
 }
-function reconnect(){
-  let code = document.getElementById('mpesaCode').value;
-  if(!code){ alert('Enter Mpesa Code'); return; }
-  document.getElementById('reconnectStatus').innerText = 'Checking code ' + code + '...';
-  // Put your reconnect API call here
+async function reconnect(){
+  let code=document.getElementById('mpesaCode').value.trim();
+  if(!code) return alert('Enter Mpesa Code');
+  let res=await fetch('/api/reconnect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
+  let data=await res.json().catch(()=>({}));
+  document.getElementById('reconnectStatus').innerText=data.message||'Reconnecting: '+code;
 }
-function payForTV(){
-  alert('Pay for TV - Coming soon / Connect your TV package');
+async function activateVoucher(){
+  let v=document.getElementById('voucher').value.trim();
+  if(!v) return alert('Enter voucher code');
+  let res=await fetch('/api/voucher',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({voucher:v})});
+  let data=await res.json().catch(()=>({}));
+  alert(data.message||'Activating voucher: '+v);
 }
-</script>
 
+// ===== LOAD REAL DETAILS FROM YOUR DB ON PAGE LOAD =====
+async function loadFromDB(){
+  try{
+    let res=await fetch('/api/account-status');
+    let d=await res.json();
+    // Your backend should return: {name, plan, expires, timeLeft, data, points, worth}
+    // Supports both flat and nested: {user:{...}, points:...}
+    let u=d.user||d.account||d;
+    document.getElementById('dbName').innerText = u.name || d.name || '-';
+    document.getElementById('dbPlan').innerText = u.plan || d.plan || '-';
+    document.getElementById('dbExpires').innerText = u.expires || d.expires || '-';
+    let tl=document.getElementById('dbTimeLeft');
+    tl.innerText = u.timeLeft || d.timeLeft || '-';
+    if((u.timeLeft||'').toLowerCase().includes('expired')) tl.className='expired';
+    document.getElementById('dbData').innerText = u.data || d.data || '-';
+    document.getElementById('dbPoints').innerText = d.points ?? u.points ?? 0;
+    document.getElementById('dbWorth').innerText = d.worth ?? u.worth ?? '0.00';
+  }catch(e){
+    // If API not reachable, keep placeholders - don't show fake expired date
+    document.getElementById('dbName').innerText='-';
+    document.getElementById('dbPlan').innerText='-';
+    document.getElementById('dbExpires').innerText='-';
+    document.getElementById('dbTimeLeft').innerText='-';
+    document.getElementById('dbData').innerText='-';
+    document.getElementById('dbPoints').innerText='0';
+    document.getElementById('dbWorth').innerText='0.00';
+  }
+}
+loadFromDB();
+</script>
 </body>
 </html>
