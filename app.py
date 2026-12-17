@@ -12,15 +12,12 @@ from flask_login import LoginManager, UserMixin, login_user, logout_user, login_
 
 app = Flask(__name__)
 
-# ===== CONFIG - ALL FROM ENVIRONMENT, SAFE FOR RENDER + GITHUB =====
-# On Render you will set these in Environment Variables. Locally it uses the defaults below.
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'signalmax-nalmax-2026-keep-this-same-dont-change-every-time')
 app.config['ADMIN_USERNAME'] = os.environ.get('ADMIN_USERNAME', 'admin')
 app.config['ADMIN_PASSWORD'] = os.environ.get('ADMIN_PASSWORD', 'ChangeMe123!')
 app.config['DATABASE'] = os.environ.get('DATABASE', str(Path(app.instance_path) / 'signalmax.db'))
 Path(app.instance_path).mkdir(parents=True, exist_ok=True)
 
-# SESSION FIX - STAY LOGGED IN 7 DAYS
 app.config['SESSION_PERMANENT'] = True
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=7)
 app.config['REMEMBER_COOKIE_DURATION'] = timedelta(days=7)
@@ -37,7 +34,6 @@ DARAJA_CONSUMER_KEY = os.environ.get("DARAJA_CONSUMER_KEY", "")
 DARAJA_CONSUMER_SECRET = os.environ.get("DARAJA_CONSUMER_SECRET", "")
 DARAJA_PASSKEY = os.environ.get("DARAJA_PASSKEY", "")
 DARAJA_SHORTCODE = os.environ.get("DARAJA_SHORTCODE", "3776964")
-# On Render this will be your Render URL. Set DARAJA_CALLBACK_URL in Render env to https://YOUR-APP.onrender.com/api/callback
 DARAJA_CALLBACK_URL = os.environ.get("DARAJA_CALLBACK_URL", "https://signalmax.onrender.com/api/callback")
 DARAJA_BASE_URL = os.environ.get("DARAJA_BASE_URL", "https://sandbox.safaricom.co.ke")
 
@@ -334,6 +330,7 @@ def add_router():
         return redirect(url_for('routers'))
     return render_template('add_router.html')
 
+# ===== PACKAGES - WITH EDIT + DELETE - READY MADE =====
 @app.route('/packages')
 @login_required
 def packages():
@@ -356,6 +353,41 @@ def add_package():
         flash('Package added.', 'success')
         return redirect(url_for('packages'))
     return render_template('add_package.html')
+
+@app.route('/packages/new', methods=['POST'])
+@login_required
+def create_package():
+    db = get_db()
+    name = request.form.get('name', '').strip()
+    try: price = float(request.form.get('price', 0))
+    except: price = 0
+    if not name:
+        flash('Package name required', 'danger')
+        return redirect(url_for('packages'))
+    db.execute('INSERT INTO packages (name,speed,price,description,status,created_at) VALUES (?,?,?,?,?,?)', (name, request.form.get('speed',''), price, request.form.get('description',''), 'Active', datetime.now().isoformat(timespec='seconds')))
+    db.commit()
+    flash('Package added.', 'success')
+    return redirect(url_for('packages'))
+
+@app.route('/packages/<int:package_id>/edit', methods=['POST'])
+@login_required
+def edit_package(package_id):
+    db = get_db()
+    try: price = float(request.form.get('price', 0) or 0)
+    except: price = 0
+    db.execute('UPDATE packages SET name=?, speed=?, price=?, description=? WHERE id=?', (request.form.get('name','').strip(), request.form.get('speed','').strip(), price, request.form.get('description',''), package_id))
+    db.commit()
+    flash('Package updated.', 'success')
+    return redirect(url_for('packages'))
+
+@app.route('/packages/<int:package_id>/delete', methods=['POST'])
+@login_required
+def delete_package(package_id):
+    db = get_db()
+    db.execute('DELETE FROM packages WHERE id=?', (package_id,))
+    db.commit()
+    flash('Package deleted.', 'success')
+    return redirect(url_for('packages'))
 
 @app.route('/transactions')
 @login_required
