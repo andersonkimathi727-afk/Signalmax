@@ -6,43 +6,17 @@
 <title>SIGNALMAX WIFI</title>
 <style>
 *{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif;margin:0;padding:0}
-body{
-  color:#fff;padding:8px 8px 90px;
-  background-color:#000;
-  background-image:radial-gradient(#2a2a2a 1.5px, transparent 1.5px);
-  background-size:18px 18px;
-  background-attachment:fixed;
-}
-/* FADED DARK GREEN BOXES - translucent, not solid */
-.box{
-  background:linear-gradient(135deg, rgba(0,77,37,0.82), rgba(0,40,20,0.72) 45%, rgba(0,90,45,0.55) 60%, rgba(0,25,12,0.85));
-  border:1px solid rgba(0,255,106,0.25);
-  border-radius:10px;padding:14px 12px;margin:10px 0;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
-}
-.logo{
-  text-align:center;padding:8px;margin:6px 0;
-  background:linear-gradient(135deg, rgba(0,77,37,0.82), rgba(0,40,20,0.72));
-  border:1px solid rgba(0,255,106,0.25);
-  border-radius:6px;
-}
-.logo h1{
-  color:#00ff6a;font-family:Georgia,serif;font-style:italic;
-  font-size:26px;letter-spacing:1px;
-}
+body{color:#fff;padding:8px 8px 90px;background-color:#000;background-image:radial-gradient(#2a2a2a 1.5px, transparent 1.5px);background-size:18px 18px;background-attachment:fixed}
+.box{background:linear-gradient(135deg, rgba(0,77,37,0.82), rgba(0,40,20,0.72) 45%, rgba(0,90,45,0.55) 60%, rgba(0,25,12,0.85));border:1px solid rgba(0,255,106,0.25);border-radius:10px;padding:14px 12px;margin:10px 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.logo{text-align:center;padding:8px;margin:6px 0;background:linear-gradient(135deg, rgba(0,77,37,0.82), rgba(0,40,20,0.72));border:1px solid rgba(0,255,106,0.25);border-radius:6px}
+.logo h1{color:#00ff6a;font-family:Georgia,serif;font-style:italic;font-size:26px;letter-spacing:1px}
 .box h2{text-align:center;font-size:21px;margin-bottom:10px;font-weight:600}
 .box p{line-height:1.45;font-size:16px}
 .center{text-align:center}
 a{color:#fff}
-/* EXACT STRUCTURE - 4 TOP, 3 BOTTOM - ALWAYS ON PHONE */
 .packages{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 2px}
 .packages2{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 2px}
-/* PACKAGE BOXES - BACK TO WHITE */
-.pkg{
-  background:#fff;color:#000;text-align:center;padding:10px 2px;cursor:pointer;
-  border:2px solid blue;font-size:14px;line-height:1.3;
-  min-height:108px;display:flex;flex-direction:column;justify-content:center;
-}
+.pkg{background:#fff;color:#000;text-align:center;padding:10px 2px;cursor:pointer;border:2px solid blue;font-size:14px;line-height:1.3;min-height:108px;display:flex;flex-direction:column;justify-content:center}
 .pkg.active{border-color:#00ff6a !important;background:#e8fff0}
 .pkg b{color:#00a651;display:block;font-size:15px}
 .pkg span{color:#e53935;font-weight:700;display:block;margin:5px 0}
@@ -53,15 +27,9 @@ a{color:#fff}
 .packages2 .pkg:nth-child(1){border-color:#e53935}
 .packages2 .pkg:nth-child(2){border-color:#a855f7}
 .packages2 .pkg:nth-child(3){border-color:#e53935}
-input{
-  width:92%;display:block;margin:14px auto;padding:12px;
-  border:1px solid #555;border-radius:4px;font-size:16px;outline:none;background:#fff;color:#000;
-}
+input{width:92%;display:block;margin:14px auto;padding:12px;border:1px solid #555;border-radius:4px;font-size:16px;outline:none;background:#fff;color:#000}
 input:focus{border-color:#ff1744}
-button{
-  width:82%;display:block;margin:12px auto;padding:12px;border:0;border-radius:4px;
-  font-size:16px;cursor:pointer;color:#fff;
-}
+button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-radius:4px;font-size:16px;cursor:pointer;color:#fff}
 .reconnect{background:linear-gradient(90deg,#ff2d00,#ff9100,#c6ff00);color:#000;font-weight:bold}
 .activate{background:#00c853;font-weight:bold}
 .login{background:linear-gradient(90deg,#29b6f6,#00b0ff);font-weight:700;letter-spacing:2px}
@@ -69,11 +37,7 @@ button{
 .expired{color:#ff1744}
 .points{text-align:center;line-height:1.5}
 .points b{color:#00e676;font-size:20px}
-.tv{
-  position:fixed;right:14px;bottom:22px;width:auto;z-index:99;
-  background:#ff1744;color:#fff;font-weight:700;padding:14px 22px;border-radius:30px;
-  box-shadow:0 5px 18px rgba(0,0,0,.6);margin:0;
-}
+.tv{position:fixed;right:14px;bottom:22px;width:auto;z-index:99;background:#ff1744;color:#fff;font-weight:700;padding:14px 22px;border-radius:30px;box-shadow:0 5px 18px rgba(0,0,0,.6);margin:0}
 #payBox{display:none}
 </style>
 </head>
@@ -83,26 +47,14 @@ button{
 
 <div class="box">
   <h2>How To Purchase:-.</h2>
-  <p>1.Tap on your preffered package.<br>
-  2.Enter your phone number<br>
-  3.Click "PAY NOW"<br>
-  4.Enter your m-pesa pin, wait for 30sec for mpesa authentication.</p>
-  <p class="center" style="margin-top:10px">(CUSTOMER CARE CONTACT<br>
-  <a href="tel:0725661226">0725661226</a>)</p>
+  <p>1.Tap on your preffered package.<br>2.Enter your phone number<br>3.Click "PAY NOW"<br>4.Enter your m-pesa pin, wait for 30sec for mpesa authentication.</p>
+  <p class="center" style="margin-top:10px">(CUSTOMER CARE CONTACT<br><a href="tel:0725661226">0725661226</a>)</p>
 </div>
 
-<div class="packages">
-  <div class="pkg" onclick="buy('1hour',5)"><b>1hour</b><span>KSH:5/-</span>MAX<br>7mbps</div>
-  <div class="pkg" onclick="buy('2hours',10)"><b>2hours</b><span>KSH:10/-</span>MAX<br>7mbps</div>
-  <div class="pkg" onclick="buy('4hours',20)"><b>4hours</b><span>KSH:20/-</span>MAX<br>7mbps</div>
-  <div class="pkg" onclick="buy('12hours',30)"><b>12hours</b><span>KSH:30/-</span>MAX<br>7mbps</div>
-</div>
-
-<div class="packages2">
-  <div class="pkg" onclick="buy('24hours',40)"><b>24hours</b><span>KSH:40/-</span>MAX 10mbps</div>
-  <div class="pkg" onclick="buy('Weekly',300)"><b>Weekly</b><span>KSH:300/-</span>MAX 10mbps</div>
-  <div class="pkg" onclick="buy('Monthly',900)"><b>Monthly</b><span>KSH:900/-</span>MAX 10mbps</div>
-</div>
+<!-- PACKAGES NOW EMPTY - JS WILL FILL FROM DB -->
+<div class="packages" id="packagesTop"></div>
+<div class="packages2" id="packagesBottom"></div>
+<p id="pkgStatus" class="center" style="color:#ffcc00;font-size:13px"></p>
 
 <div class="box" id="payBox">
   <h2 id="selected"></h2>
@@ -145,24 +97,71 @@ button{
 
 <div class="box">
   <h2 style="text-align:left">Points</h2>
-  <p class="points">Your Balance: <b id="dbPoints">Loading...</b><br>Worth: KES <span id="dbWorth">Loading...</span><br>
-  <span style="color:#ffb300">Min 100 points needed</span></p>
+  <p class="points">Your Balance: <b id="dbPoints">Loading...</b><br>Worth: KES <span id="dbWorth">Loading...</span><br><span style="color:#ffb300">Min 100 points needed</span></p>
 </div>
 
 <div class="box center" style="font-size:12px;color:#ddd">SIGNALMAX WIFI © 2026 | Customer Care: 0725661226</div>
-
 <button class="tv" onclick="alert('Pay for a TV')">📺 Pay for a TV</button>
 
 <script>
 let pkg='',price=0;
-function buy(p,pr){
+// Fallback if DB fails - your old prices
+let FALLBACK = [
+  {name:'1hour',price:5,speed:'MAX 7mbps'},
+  {name:'2hours',price:10,speed:'MAX 7mbps'},
+  {name:'4hours',price:20,speed:'MAX 7mbps'},
+  {name:'12hours',price:30,speed:'MAX 7mbps'},
+  {name:'24hours',price:40,speed:'MAX 10mbps'},
+  {name:'Weekly',price:300,speed:'MAX 10mbps'},
+  {name:'Monthly',price:900,speed:'MAX 10mbps'},
+];
+
+function buy(p,pr,el){
   pkg=p;price=pr;
   document.querySelectorAll('.pkg').forEach(x=>x.classList.remove('active'));
-  event.currentTarget.classList.add('active');
+  if(el) el.classList.add('active');
   document.getElementById('payBox').style.display='block';
   document.getElementById('selected').innerText=p+' - KSH:'+pr+'/-';
   document.getElementById('payBox').scrollIntoView({behavior:'smooth'});
 }
+
+function renderPackages(list){
+  let top=document.getElementById('packagesTop');
+  let bottom=document.getElementById('packagesBottom');
+  top.innerHTML=''; bottom.innerHTML='';
+  list.forEach((item,i)=>{
+    let name=item.name||item.package||item.title;
+    let pr=item.price||item.amount||item.cost;
+    let speed=item.speed||item.mbps|| (pr<=30?'MAX 7mbps':'MAX 10mbps');
+    // speed may be "7" -> format
+    if(!isNaN(speed)) speed='MAX '+speed+'mbps';
+    let div=document.createElement('div');
+    div.className='pkg';
+    div.innerHTML=`<b>${name}</b><span>KSH:${pr}/-</span>${speed.replace('MAX ','MAX<br>')}`;
+    div.onclick=()=>buy(name,pr,div);
+    if(i<4) top.appendChild(div);
+    else bottom.appendChild(div);
+  });
+}
+
+async function loadPackages(){
+  try{
+    // Try your 2 most common endpoint names
+    let res=await fetch('/api/packages');
+    if(!res.ok) res=await fetch('/api/plans');
+    let data=await res.json();
+    // Accept: [...] OR {packages:[...]} OR {plans:[...]} OR {data:[...]}
+    let list = Array.isArray(data) ? data : (data.packages||data.plans||data.data||[]);
+    if(!list || list.length===0) throw new Error('empty');
+    console.log('Packages from DB:', list);
+    renderPackages(list);
+  }catch(e){
+    console.log('Packages DB failed, using fallback', e);
+    document.getElementById('pkgStatus').innerText='Showing saved packages - DB not responding';
+    renderPackages(FALLBACK);
+  }
+}
+
 async function payNow(){
   let ph=document.getElementById('phone').value.trim();
   if(ph.length<10) return alert('Enter correct phone number');
@@ -211,6 +210,7 @@ async function loadFromDB(){
     document.getElementById('dbWorth').innerText='0.00';
   }
 }
+loadPackages();
 loadFromDB();
 </script>
 </body>
