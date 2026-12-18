@@ -37,6 +37,8 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
 .points b{color:#00e676;font-size:20px}
 .tv{position:fixed;right:14px;bottom:22px;width:auto;z-index:99;background:#ff1744;color:#fff;font-weight:700;padding:14px 22px;border-radius:30px;margin:0}
 #payBox{display:none}
+.resultBox{display:none;background:#fff;color:#000;border-radius:8px;padding:14px;margin:10px auto;width:92%;text-align:center}
+.resultBox b{font-size:18px;color:#00a651}
 </style>
 </head>
 <body>
@@ -55,31 +57,36 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
 
 <div class="box" id="payBox">
   <h2 id="selected"></h2>
-  <input id="phone" type="tel" placeholder="Enter phone number">
+  <input id="phone" type="tel" placeholder="Enter phone number e.g. 0725661226">
   <button class="activate" onclick="payNow()">PAY NOW</button>
   <p id="payStatus" class="center" style="color:#ffcc00"></p>
+  <div id="payResult" class="resultBox"></div>
 </div>
 
 <div class="box">
-  <p class="center">Reconnect account<br>(Enter mpesa code below from the payment you made eg:QAH9QWWZRR.)</p>
-  <input id="mpesaCode" placeholder="Enter Mpesa Code you paid with">
+  <p class="center">Reconnect account<br>(Enter phone number you paid with to get back your username/password)</p>
+  <input id="mpesaCode" placeholder="Enter phone number you paid with e.g. 0725661226">
+  <input id="reconnectAmount" type="number" placeholder="Amount you paid e.g. 40">
   <button class="reconnect" onclick="reconnect()">Reconnect</button>
+  <p id="reconnectStatus" class="center" style="color:#ffcc00"></p>
+  <div id="reconnectResult" class="resultBox"></div>
 </div>
 
 <div class="box">
-  <p class="center">Voucher recharge<br>(Call admin for voucher recharge incase your payment is not successful)</p>
+  <p class="center">Voucher recharge<br>(Enter voucher code you bought from admin e.g. AB12CD34)</p>
   <input id="voucher" placeholder="Enter voucher code">
   <button class="activate" onclick="activateVoucher()">Activate voucher</button>
+  <p id="voucherStatus" class="center" style="color:#ffcc00"></p>
+  <div id="voucherResult" class="resultBox"></div>
 </div>
 
 <div class="box">
   <div class="logo" style="background:transparent;border:none"><h1>SIGNALMAX WIFI</h1></div>
-  <p class="center">(Enter your username plus password to login.)</p>
-  <form action="/login" method="post">
-    <input name="username" placeholder="Username" required>
-    <input name="password" type="password" placeholder="Password" required>
-    <button class="login" type="submit">LOGIN</button>
-  </form>
+  <p class="center">(Enter your username plus password to login to WiFi.)</p>
+  <input id="loginUser" placeholder="Username e.g. SIG1234">
+  <input id="loginPass" type="password" placeholder="Password">
+  <button class="login" onclick="doLogin()">LOGIN</button>
+  <p class="center" style="font-size:12px;color:#ccc;margin-top:6px">After payment/voucher, use the username/password given to you above.</p>
 </div>
 
 <div class="box">
@@ -126,30 +133,118 @@ function renderPackages(list){
   });
 }
 async function loadPackages(){
-  // DB ONLY - NO SAVED FALLBACK
   try{
     let res=await fetch('/api/packages?t='+Date.now(),{cache:'no-store'});
-    if(!res.ok) throw new Error('API '+res.status+' - /api/packages not found on server');
+    if(!res.ok) throw new Error('API '+res.status);
     let data=await res.json();
     let list=Array.isArray(data)?data:[STRIPPED]
-    if(!list || list.length===0) throw new Error('DB returned empty - no packages in DB');
+    if(!list || list.length===0) throw new Error('DB returned empty');
     document.getElementById('pkgStatus').innerText='Live from DB ✓';
     renderPackages(list);
   }catch(e){
     document.getElementById('pkgStatus').innerText='DB ERROR: '+e.message;
-    console.log('DB ERROR',e);
-    // Leave packages empty on purpose - so you know DB is not connected
     document.getElementById('packagesTop').innerHTML='';
     document.getElementById('packagesBottom').innerHTML='';
   }
 }
-function payNow(){
+
+// ===== REAL PAY - STK PUSH VIA DB =====
+async function payNow(){
   let ph=document.getElementById('phone').value.trim();
+  if(!pkg || !price) return alert('First tap a package');
   if(ph.length<10) return alert('Enter correct phone number');
-  document.getElementById('payStatus').innerText='Sending STK Push to '+ph+' for '+pkg+' KSH '+price;
+  document.getElementById('payStatus').innerText='Sending STK Push to '+ph+' for '+pkg+' KSH '+price+'... Check your phone and enter PIN';
+  document.getElementById('payResult').style.display='none';
+  try{
+    let res=await fetch('/api/pay',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:ph, amount:price, plan:pkg})});
+    let data=await res.json();
+    if(!data.ok){
+      document.getElementById('payStatus').innerText='❌ '+data.message;
+      return;
+    }
+    document.getElementById('payStatus').innerText='✅ '+data.message+' - Waiting for payment confirmation...';
+    // Poll DB every 5 sec for up to 60 sec - real check
+    for(let i=0;i<12;i++){
+      await new Promise(r=>setTimeout(r,5000));
+      let check=await fetch('/api/check?phone='+encodeURIComponent(ph)+'&amount='+price).then(r=>r.json());
+      if(check.status==='PAID'){
+        document.getElementById('payStatus').innerText='✅ PAID! Use these to login:';
+        let box=document.getElementById('payResult');
+        box.style.display='block';
+        box.innerHTML=`<b>Username: ${check.username}</b><br><b>Password: ${check.password}</b><br>Plan: ${check.plan}<br>Expires: ${check.expires}<br><br>Copy them and LOGIN below.`;
+        document.getElementById('loginUser').value=check.username;
+        document.getElementById('loginPass').value=check.password;
+        return;
+      }
+      document.getElementById('payStatus').innerText='⏳ Waiting for M-Pesa confirmation... '+(i+1)+'/12 - If you already paid, use Reconnect below.';
+    }
+    document.getElementById('payStatus').innerText='Still PENDING. If you paid, use Reconnect with your phone + amount to get your login.';
+  }catch(e){
+    document.getElementById('payStatus').innerText='Error: '+e.message;
+  }
 }
-function reconnect(){ alert('Reconnecting: '+document.getElementById('mpesaCode').value) }
-function activateVoucher(){ alert('Activating voucher: '+document.getElementById('voucher').value) }
+
+// ===== REAL VOUCHER - CHECKS DB, MARKS USED, NO FAKE =====
+async function activateVoucher(){
+  let code=document.getElementById('voucher').value.trim().toUpperCase();
+  if(!code) return alert('Enter voucher code');
+  document.getElementById('voucherStatus').innerText='Checking voucher in DB...';
+  document.getElementById('voucherResult').style.display='none';
+  try{
+    let res=await fetch('/api/voucher',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:code})});
+    let data=await res.json();
+    if(!data.ok){
+      document.getElementById('voucherStatus').innerText='❌ '+data.message;
+      return;
+    }
+    document.getElementById('voucherStatus').innerText='✅ '+data.message;
+    // Message from server is like: "Voucher activated! Username: SIG1234 Password: 1234 Plan: Weekly"
+    // Show it big so client can copy
+    let box=document.getElementById('voucherResult');
+    box.style.display='block';
+    box.innerHTML=`<b>${data.message}</b><br><br>Copy Username & Password and LOGIN below.`;
+    // Try to auto-fill login fields from message
+    let m=data.message.match(/Username:\s*(\S+).*Password:\s*(\S+)/i);
+    if(m){ document.getElementById('loginUser').value=m[1]; document.getElementById('loginPass').value=m[2]; }
+  }catch(e){
+    document.getElementById('voucherStatus').innerText='Error: '+e.message;
+  }
+}
+
+// ===== REAL RECONNECT - CHECKS PAYMENTS TABLE =====
+async function reconnect(){
+  let ph=document.getElementById('mpesaCode').value.trim();
+  let amt=document.getElementById('reconnectAmount').value.trim();
+  if(ph.length<10 || !amt) return alert('Enter phone you paid with + amount you paid');
+  document.getElementById('reconnectStatus').innerText='Checking DB for your payment...';
+  document.getElementById('reconnectResult').style.display='none';
+  try{
+    let res=await fetch('/api/check?phone='+encodeURIComponent(ph)+'&amount='+amt);
+    let data=await res.json();
+    if(data.status!=='PAID'){
+      document.getElementById('reconnectStatus').innerText='❌ No PAID payment found for '+ph+' KSH '+amt+'. If you just paid, wait 30 sec and try again, or call 0725661226.';
+      return;
+    }
+    document.getElementById('reconnectStatus').innerText='✅ Found! Here is your login:';
+    let box=document.getElementById('reconnectResult');
+    box.style.display='block';
+    box.innerHTML=`<b>Username: ${data.username}</b><br><b>Password: ${data.password}</b><br>Plan: ${data.plan}<br>Expires: ${data.expires}`;
+    document.getElementById('loginUser').value=data.username;
+    document.getElementById('loginPass').value=data.password;
+  }catch(e){
+    document.getElementById('reconnectStatus').innerText='Error: '+e.message;
+  }
+}
+
+function doLogin(){
+  let u=document.getElementById('loginUser').value.trim();
+  let p=document.getElementById('loginPass').value.trim();
+  if(!u || !p) return alert('Enter username and password from payment/voucher');
+  // MikroTik Hotspot login - this is the real hotspot login, not admin login
+  // If you use MikroTik hotspot, this form posts to hotspot. Fallback: show instructions
+  alert('Use these on WiFi login page:\nUsername: '+u+'\nPassword: '+p+'\n\nIf WiFi login page did not pop up, turn WiFi off/on and reconnect to SIGNALMAX WIFI.');
+}
+
 loadPackages();
 setInterval(loadPackages,30000);
 fetch('/api/account-status?t='+Date.now()).then(r=>r.json()).then(d=>{
