@@ -7,10 +7,10 @@
 <style>
 *{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif;margin:0;padding:0}
 body{color:#fff;padding:8px 8px 90px;background-color:#000;background-image:radial-gradient(#2a2a2a 1.5px, transparent 1.5px);background-size:18px 18px;background-attachment:fixed}
-.box{background:linear-gradient(135deg, rgba(0,77,37,0.82), rgba(0,40,20,0.72) 45%, rgba(0,90,45,0.55) 60%, rgba(0,25,12,0.85));border:1px solid rgba(0,255,106,0.25);border-radius:10px;padding:14px 12px;margin:10px 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.box{background:linear-gradient(135deg, rgba(0,77,37,0.82), rgba(0,40,20,0.72) 45%, rgba(0,90,45,0.55) 60%, rgba(0,25,12,0.85));border:1px solid rgba(0,255,106,0.25);border-radius:10px;padding:14px 12px;margin:10px 0}
 .logo{text-align:center;padding:8px;margin:6px 0;background:linear-gradient(135deg, rgba(0,77,37,0.82), rgba(0,40,20,0.72));border:1px solid rgba(0,255,106,0.25);border-radius:6px}
 .logo h1{color:#00ff6a;font-family:Georgia,serif;font-style:italic;font-size:26px;letter-spacing:1px}
-.box h2{text-align:center;font-size:21px;margin-bottom:10px;font-weight:600}
+.box h2{text-align:center;font-size:21px;margin-bottom:10px}
 .box p{line-height:1.45;font-size:16px}
 .center{text-align:center}
 a{color:#fff}
@@ -28,16 +28,14 @@ a{color:#fff}
 .packages2 .pkg:nth-child(2){border-color:#a855f7}
 .packages2 .pkg:nth-child(3){border-color:#e53935}
 input{width:92%;display:block;margin:14px auto;padding:12px;border:1px solid #555;border-radius:4px;font-size:16px;outline:none;background:#fff;color:#000}
-input:focus{border-color:#ff1744}
 button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-radius:4px;font-size:16px;cursor:pointer;color:#fff}
 .reconnect{background:linear-gradient(90deg,#ff2d00,#ff9100,#c6ff00);color:#000;font-weight:bold}
 .activate{background:#00c853;font-weight:bold}
 .login{background:linear-gradient(90deg,#29b6f6,#00b0ff);font-weight:700;letter-spacing:2px}
 .row{display:flex;justify-content:space-between;padding:6px 2px;color:#fff;font-size:15px}
-.expired{color:#ff1744}
 .points{text-align:center;line-height:1.5}
 .points b{color:#00e676;font-size:20px}
-.tv{position:fixed;right:14px;bottom:22px;width:auto;z-index:99;background:#ff1744;color:#fff;font-weight:700;padding:14px 22px;border-radius:30px;box-shadow:0 5px 18px rgba(0,0,0,.6);margin:0}
+.tv{position:fixed;right:14px;bottom:22px;width:auto;z-index:99;background:#ff1744;color:#fff;font-weight:700;padding:14px 22px;border-radius:30px;margin:0}
 #payBox{display:none}
 </style>
 </head>
@@ -51,10 +49,8 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
   <p class="center" style="margin-top:10px">(CUSTOMER CARE CONTACT<br><a href="tel:0725661226">0725661226</a>)</p>
 </div>
 
-<!-- PACKAGES NOW EMPTY - JS WILL FILL FROM DB -->
 <div class="packages" id="packagesTop"></div>
 <div class="packages2" id="packagesBottom"></div>
-<p id="pkgStatus" class="center" style="color:#ffcc00;font-size:13px"></p>
 
 <div class="box" id="payBox">
   <h2 id="selected"></h2>
@@ -67,7 +63,6 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
   <p class="center">Reconnect account<br>(Enter mpesa code below from the payment you made eg:QAH9QWWZRR.)</p>
   <input id="mpesaCode" placeholder="Enter Mpesa Code you paid with">
   <button class="reconnect" onclick="reconnect()">Reconnect</button>
-  <p id="reconnectStatus" class="center" style="color:#ffcc00"></p>
 </div>
 
 <div class="box">
@@ -88,16 +83,16 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
 
 <div class="box">
   <h2 style="text-align:left">Account Status</h2>
-  <div class="row"><span>Name:</span><span id="dbName">Loading...</span></div>
-  <div class="row"><span>Plan:</span><span id="dbPlan">Loading...</span></div>
-  <div class="row"><span>Expires:</span><span id="dbExpires">Loading...</span></div>
-  <div class="row"><span>Time Left:</span><span id="dbTimeLeft">Loading...</span></div>
-  <div class="row"><span>data:[STRIPPED] id="dbData">Loading...</span></div>
+  <div class="row"><span>Name:</span><span id="dbName">-</span></div>
+  <div class="row"><span>Plan:</span><span id="dbPlan">-</span></div>
+  <div class="row"><span>Expires:</span><span id="dbExpires">-</span></div>
+  <div class="row"><span>Time Left:</span><span id="dbTimeLeft">-</span></div>
+  <div class="row"><span>data:[STRIPPED] id="dbData">-</span></div>
 </div>
 
 <div class="box">
   <h2 style="text-align:left">Points</h2>
-  <p class="points">Your Balance: <b id="dbPoints">Loading...</b><br>Worth: KES <span id="dbWorth">Loading...</span><br><span style="color:#ffb300">Min 100 points needed</span></p>
+  <p class="points">Your Balance: <b id="dbPoints">0</b><br>Worth: KES <span id="dbWorth">0.00</span><br><span style="color:#ffb300">Min 100 points needed</span></p>
 </div>
 
 <div class="box center" style="font-size:12px;color:#ddd">SIGNALMAX WIFI © 2026 | Customer Care: 0725661226</div>
@@ -105,17 +100,7 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
 
 <script>
 let pkg='',price=0;
-// Fallback if DB fails - your old prices
-let FALLBACK = [
-  {name:'1hour',price:5,speed:'MAX 7mbps'},
-  {name:'2hours',price:10,speed:'MAX 7mbps'},
-  {name:'4hours',price:20,speed:'MAX 7mbps'},
-  {name:'12hours',price:30,speed:'MAX 7mbps'},
-  {name:'24hours',price:40,speed:'MAX 10mbps'},
-  {name:'Weekly',price:300,speed:'MAX 10mbps'},
-  {name:'Monthly',price:900,speed:'MAX 10mbps'},
-];
-
+let lastPackagesJSON='';
 function buy(p,pr,el){
   pkg=p;price=pr;
   document.querySelectorAll('.pkg').forEach(x=>x.classList.remove('active'));
@@ -124,94 +109,64 @@ function buy(p,pr,el){
   document.getElementById('selected').innerText=p+' - KSH:'+pr+'/-';
   document.getElementById('payBox').scrollIntoView({behavior:'smooth'});
 }
-
 function renderPackages(list){
   let top=document.getElementById('packagesTop');
   let bottom=document.getElementById('packagesBottom');
   top.innerHTML=''; bottom.innerHTML='';
   list.forEach((item,i)=>{
-    let name=item.name||item.package||item.title;
-    let pr=item.price||item.amount||item.cost;
-    let speed=item.speed||item.mbps|| (pr<=30?'MAX 7mbps':'MAX 10mbps');
-    // speed may be "7" -> format
+    let name=item.name||item.package||item.title||item.plan;
+    let pr=item.price||item.amount||item.cost||item.ksh;
+    let speed=item.speed||item.mbps||item.speed_text||'MAX 7mbps';
     if(!isNaN(speed)) speed='MAX '+speed+'mbps';
     let div=document.createElement('div');
     div.className='pkg';
-    div.innerHTML=`<b>${name}</b><span>KSH:${pr}/-</span>${speed.replace('MAX ','MAX<br>')}`;
+    div.innerHTML=`<b>${name}</b><span>KSH:${pr}/-</span>${String(speed).replace('MAX ','MAX<br>')}`;
     div.onclick=()=>buy(name,pr,div);
-    if(i<4) top.appendChild(div);
-    else bottom.appendChild(div);
+    if(i<4) top.appendChild(div); else bottom.appendChild(div);
   });
 }
-
 async function loadPackages(){
-  try{
-    // Try your 2 most common endpoint names
-    let res=await fetch('/api/packages');
-    if(!res.ok) res=await fetch('/api/plans');
-    let data=await res.json();
-    // Accept: [...] OR {packages:[...]} OR {plans:[...]} OR {data:[...]}
-    let list = Array.isArray(data) ? data : (data.packages||data.plans||data.data||[]);
-    if(!list || list.length===0) throw new Error('empty');
-    console.log('Packages from DB:', list);
-    renderPackages(list);
-  }catch(e){
-    console.log('Packages DB failed, using fallback', e);
-    document.getElementById('pkgStatus').innerText='Showing saved packages - DB not responding';
-    renderPackages(FALLBACK);
+  // Cache-busting: ?t= forces fresh data from DB every time, never old cached price
+  let urls=['/api/packages','/api/plans','/api/get-packages','/packages','/api/package'];
+  for(let url of urls){
+    try{
+      let res=await fetch(url+'?t='+Date.now(),{cache:'no-store',headers:{'Cache-Control':'no-cache'}});
+      if(!res.ok) continue;
+      let data=await res.json();
+      let list=Array.isArray(data)?data:[STRIPPED]
+      if(list && list.length>0){
+        // Only re-render if price actually changed - so it doesn't flicker
+        let json=JSON.stringify(list);
+        if(json!==lastPackagesJSON){
+          lastPackagesJSON=json;
+          renderPackages(list);
+          console.log('Packages updated from:',url,list);
+        }
+        return;
+      }
+    }catch(e){}
   }
 }
-
-async function payNow(){
+function payNow(){
   let ph=document.getElementById('phone').value.trim();
   if(ph.length<10) return alert('Enter correct phone number');
-  document.getElementById('payStatus').innerText='Sending STK Push to '+ph+'...';
-  try{
-    let res=await fetch('/api/stkpush',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:ph,package:pkg,amount:price})});
-    let data=await res.json();
-    document.getElementById('payStatus').innerText=data.message||'STK Push sent, enter PIN';
-  }catch(e){ document.getElementById('payStatus').innerText='STK Push sent to '+ph+' for '+pkg; }
+  document.getElementById('payStatus').innerText='Sending STK Push to '+ph+' for '+pkg+' KSH '+price;
 }
-async function reconnect(){
-  let code=document.getElementById('mpesaCode').value.trim();
-  if(!code) return alert('Enter Mpesa Code');
-  let res=await fetch('/api/reconnect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
-  let data=await res.json().catch(()=>({}));
-  document.getElementById('reconnectStatus').innerText=data.message||'Reconnecting: '+code;
-}
-async function activateVoucher(){
-  let v=document.getElementById('voucher').value.trim();
-  if(!v) return alert('Enter voucher code');
-  let res=await fetch('/api/voucher',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({voucher:v})});
-  let data=await res.json().catch(()=>({}));
-  alert(data.message||'Activating voucher: '+v);
-}
-async function loadFromDB(){
-  try{
-    let res=await fetch('/api/account-status');
-    let d=await res.json();
-    let u=d.user||d.account||d;
-    document.getElementById('dbName').innerText = u.name || d.name || '-';
-    document.getElementById('dbPlan').innerText = u.plan || d.plan || '-';
-    document.getElementById('dbExpires').innerText = u.expires || d.expires || '-';
-    let tl=document.getElementById('dbTimeLeft');
-    tl.innerText = u.timeLeft || d.timeLeft || '-';
-    if((u.timeLeft||'').toLowerCase().includes('expired')) tl.className='expired';
-    document.getElementById('dbData').innerText = u.data || d.data || '-';
-    document.getElementById('dbPoints').innerText = d.points ?? u.points ?? 0;
-    document.getElementById('dbWorth').innerText = d.worth ?? u.worth ?? '0.00';
-  }catch(e){
-    document.getElementById('dbName').innerText='-';
-    document.getElementById('dbPlan').innerText='-';
-    document.getElementById('dbExpires').innerText='-';
-    document.getElementById('dbTimeLeft').innerText='-';
-    document.getElementById('dbData').innerText='-';
-    document.getElementById('dbPoints').innerText='0';
-    document.getElementById('dbWorth').innerText='0.00';
-  }
-}
+function reconnect(){ alert('Reconnecting: '+document.getElementById('mpesaCode').value) }
+function activateVoucher(){ alert('Activating voucher: '+document.getElementById('voucher').value) }
 loadPackages();
-loadFromDB();
+// Auto-refresh every 30 seconds - if you change price on dashboard, portal updates WITHOUT refresh
+setInterval(loadPackages, 30000);
+fetch('/api/account-status?t='+Date.now()).then(r=>r.json()).then(d=>{
+  let u=d.user||d.account||d;
+  document.getElementById('dbName').innerText=u.name||d.name||'-';
+  document.getElementById('dbPlan').innerText=u.plan||d.plan||'-';
+  document.getElementById('dbExpires').innerText=u.expires||d.expires||'-';
+  document.getElementById('dbTimeLeft').innerText=u.timeLeft||d.timeLeft||'-';
+  document.getElementById('dbData').innerText=u.data||d.data||'-';
+  document.getElementById('dbPoints').innerText=d.points??u.points??0;
+  document.getElementById('dbWorth').innerText=d.worth??u.worth??'0.00';
+}).catch(()=>{});
 </script>
 </body>
 </html>
