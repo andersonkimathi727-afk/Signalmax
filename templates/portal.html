@@ -51,6 +51,7 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
 
 <div class="packages" id="packagesTop"></div>
 <div class="packages2" id="packagesBottom"></div>
+<p id="pkgStatus" class="center" style="color:#ffcc00;font-size:13px">Loading packages from DB...</p>
 
 <div class="box" id="payBox">
   <h2 id="selected"></h2>
@@ -100,7 +101,6 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
 
 <script>
 let pkg='',price=0;
-let lastPackagesJSON='';
 function buy(p,pr,el){
   pkg=p;price=pr;
   document.querySelectorAll('.pkg').forEach(x=>x.classList.remove('active'));
@@ -126,25 +126,21 @@ function renderPackages(list){
   });
 }
 async function loadPackages(){
-  // Cache-busting: ?t= forces fresh data from DB every time, never old cached price
-  let urls=['/api/packages','/api/plans','/api/get-packages','/packages','/api/package'];
-  for(let url of urls){
-    try{
-      let res=await fetch(url+'?t='+Date.now(),{cache:'no-store',headers:{'Cache-Control':'no-cache'}});
-      if(!res.ok) continue;
-      let data=await res.json();
-      let list=Array.isArray(data)?data:[STRIPPED]
-      if(list && list.length>0){
-        // Only re-render if price actually changed - so it doesn't flicker
-        let json=JSON.stringify(list);
-        if(json!==lastPackagesJSON){
-          lastPackagesJSON=json;
-          renderPackages(list);
-          console.log('Packages updated from:',url,list);
-        }
-        return;
-      }
-    }catch(e){}
+  // DB ONLY - NO SAVED FALLBACK
+  try{
+    let res=await fetch('/api/packages?t='+Date.now(),{cache:'no-store'});
+    if(!res.ok) throw new Error('API '+res.status+' - /api/packages not found on server');
+    let data=await res.json();
+    let list=Array.isArray(data)?data:[STRIPPED]
+    if(!list || list.length===0) throw new Error('DB returned empty - no packages in DB');
+    document.getElementById('pkgStatus').innerText='Live from DB ✓';
+    renderPackages(list);
+  }catch(e){
+    document.getElementById('pkgStatus').innerText='DB ERROR: '+e.message;
+    console.log('DB ERROR',e);
+    // Leave packages empty on purpose - so you know DB is not connected
+    document.getElementById('packagesTop').innerHTML='';
+    document.getElementById('packagesBottom').innerHTML='';
   }
 }
 function payNow(){
@@ -155,8 +151,7 @@ function payNow(){
 function reconnect(){ alert('Reconnecting: '+document.getElementById('mpesaCode').value) }
 function activateVoucher(){ alert('Activating voucher: '+document.getElementById('voucher').value) }
 loadPackages();
-// Auto-refresh every 30 seconds - if you change price on dashboard, portal updates WITHOUT refresh
-setInterval(loadPackages, 30000);
+setInterval(loadPackages,30000);
 fetch('/api/account-status?t='+Date.now()).then(r=>r.json()).then(d=>{
   let u=d.user||d.account||d;
   document.getElementById('dbName').innerText=u.name||d.name||'-';
