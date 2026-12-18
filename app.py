@@ -388,6 +388,20 @@ def delete_package(package_id):
     flash('Package deleted.', 'success')
     return redirect(url_for('packages'))
 
+# ===== PORTAL API - READS FROM SAME DB AS DASHBOARD - NO SAVED PRICES =====
+@app.route('/api/packages')
+def api_packages():
+    db = get_db()
+    rows = db.execute('SELECT id, name, price, speed, description FROM packages WHERE status="Active" ORDER BY price ASC').fetchall()
+    return jsonify([{
+        "id": r["id"],
+        "name": r["name"],
+        "price": r["price"],
+        "speed": r["speed"],
+        "description": r["description"] or ""
+    } for r in rows])
+# ===== END PORTAL API =====
+
 @app.route('/transactions')
 @login_required
 def transactions():
