@@ -530,11 +530,29 @@ def api_voucher():
     db.commit()
     return jsonify({"ok":True,"message":f"Voucher activated! Username: {username} Password: {password} Plan: {v['plan']}"})
 
+# ===== FIXED: NO TEMPLATE FILE - BUILDS PAGE DIRECTLY =====
 @app.route('/admin/payments')
 @login_required
 def admin_payments():
     rows = get_db().execute('SELECT * FROM payments ORDER BY id DESC LIMIT 100').fetchall()
-    return render_template('admin_payments.html', payments=rows)
+    html = """<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Approve Payments</title>
+    <style>body{background:#0a0a0a;color:white;font-family:Arial;padding:15px;margin:0}.card{background:#1e1e1e;padding:15px;margin:12px 0;border-radius:12px;border:1px solid #333}.btn{background:#00ff88;color:black;border:none;padding:13px;width:100%;border-radius:8px;font-weight:bold;font-size:17px;cursor:pointer;display:block;text-align:center;text-decoration:none}a{color:#00ff88}</style></head>
+    <body><h2>💰 Approve Payments</h2><a href="/dashboard">← Dashboard</a><p style="color:#aaa">Click Approve to give Username + Password</p>"""
+    if not rows:
+        html += "<p>No payments yet</p>"
+    for p in rows:
+        color = "#00ff88" if p['status']=='PAID' else "orange"
+        html += f"""<div class="card"><b style="font-size:18px">{p['phone']}</b><br>KES {p['amount']} - {p['plan']}<br>Status: <b style="color:{color}">{p['status']}</b><br>"""
+        if p['status']=='PAID':
+            html += f"""<br>Username: <b>{p['username']}</b><br>Password: <b>{p['password']}</b><br>Expires: {p['expires']}<br>"""
+        html += f"""<small style="color:#888">{p['created_at']}</small><br><br>"""
+        if p['status'] != 'PAID':
+            html += f"""<a class="btn" href="/admin/quick-approve/{p['id']}">✅ APPROVE</a>"""
+        else:
+            html += """<b style="color:#00ff88">✅ PAID</b>"""
+        html += "</div>"
+    html += "</body></html>"
+    return html
 
 @app.route('/admin/payments/approve/<int:pid>', methods=['POST'])
 @login_required
@@ -547,7 +565,6 @@ def approve_payment(pid):
     flash(f"Approved! User: {username} Pass: {password} - Customer can now connect", 'success')
     return redirect(url_for('admin_payments'))
 
-# --- NEW: BACKUP APPROVE - NO FORM NEEDED, JUST OPEN THE LINK ---
 @app.route('/admin/quick-approve/<int:pid>')
 @login_required
 def quick_approve(pid):
@@ -555,7 +572,7 @@ def quick_approve(pid):
     if not result:
         return "<h1>Already approved or not found</h1><br><a href='/admin/payments'>Back to Payments</a>"
     username, password, expires = result
-    return f"<h1>✅ APPROVED!</h1><h2>Username: {username}<br>Password: {password}<br>Expires: {expires}</h2><br><a href='/dashboard'>Back to Dashboard</a>"
+    return f"<h1>✅ APPROVED!</h1><h2>Username: {username}<br>Password: {password}<br>Expires: {expires}</h2><br><a href='/admin/payments'>Back to Payments</a> | <a href='/dashboard'>Dashboard</a>"
 
 @app.route('/admin/vouchers', methods=['GET','POST'])
 @login_required
