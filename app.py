@@ -5,6 +5,7 @@ import random
 import string
 import base64
 import requests
+import threading
 from pathlib import Path
 from datetime import datetime, timedelta
 from flask import Flask, render_template, request, redirect, url_for, session, flash, g, jsonify
@@ -23,6 +24,11 @@ app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=7)
 app.config['REMEMBER_COOKIE_DURATION'] = timedelta(days=7)
 app.config['REMEMBER_COOKIE_HTTPONLY'] = True
 app.config['REMEMBER_COOKIE_SAMESITE'] = 'Lax'
+
+# ===== AUTO APPROVE - SANDBOX TEST MODE =====
+# True = auto-approve 10 sec after Pay (for testing, no MikroTik needed)
+# False = wait for real Daraja callback (for LIVE)
+AUTO_APPROVE = os.environ.get("AUTO_APPROVE", "true").lower() == "true"
 
 MIKROTIK_HOST = os.environ.get("MIKROTIK_HOST", "192.168.88.1")
 MIKROTIK_USER = os.environ.get("MIKROTIK_USER", "admin")
@@ -137,8 +143,17 @@ def auto_approve_payment(payment_id):
     else:
         db.execute("UPDATE customers SET package=?, status='Active', expiry=? WHERE id=?", (row['plan'], expires, exists['id']))
     db.commit()
-    print(f"[REAL] PAID {row['phone']} KSH {row['amount']} {row['plan']} -> {username}")
+    print(f"[AUTO] PAID {row['phone']} KSH {row['amount']} {row['plan']} -> {username}")
     return (username, password, expires)
+
+def delayed_auto_approve(payment_id, delay=10):
+    def run():
+        import time
+        time.sleep(delay)
+        with app.app_context():
+            result = auto_approve_payment(payment_id)
+            print(f"[AUTO TIMER] Payment {payment_id} -> {result}")
+    threading.Thread(target=run, daemon=True).start()
 
 def get_dashboard_real_data():
     db = get_db()
@@ -469,6 +484,10 @@ def api_pay():
     payment_id = cur.lastrowid
     db.commit()
     print(f"[REAL] NEW PAYMENT ATTEMPT {phone} KSH {amount} {plan} ID {payment_id}")
+    # ===== AUTO MODE: auto-approve after 10 sec, no manual click =====
+    if AUTO_APPROVE:
+        delayed_auto_approve(payment_id, delay=10)
+        return jsonify({"ok": True, "message": "Payment received! Auto-approving in 10 seconds... Your Username + Password will appear automatically.", "payment_id": payment_id, "auto": True})
     try:
         resp = send_stk_push(phone, amount, plan)
         if resp.get('ResponseCode') == '0':
@@ -530,14 +549,13 @@ def api_voucher():
     db.commit()
     return jsonify({"ok":True,"message":f"Voucher activated! Username: {username} Password: {password} Plan: {v['plan']}"})
 
-# ===== FIXED: NO TEMPLATE FILE - BUILDS PAGE DIRECTLY =====
 @app.route('/admin/payments')
 @login_required
 def admin_payments():
     rows = get_db().execute('SELECT * FROM payments ORDER BY id DESC LIMIT 100').fetchall()
     html = """<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Approve Payments</title>
     <style>body{background:#0a0a0a;color:white;font-family:Arial;padding:15px;margin:0}.card{background:#1e1e1e;padding:15px;margin:12px 0;border-radius:12px;border:1px solid #333}.btn{background:#00ff88;color:black;border:none;padding:13px;width:100%;border-radius:8px;font-weight:bold;font-size:17px;cursor:pointer;display:block;text-align:center;text-decoration:none}a{color:#00ff88}</style></head>
-    <body><h2>💰 Approve Payments</h2><a href="/dashboard">← Dashboard</a><p style="color:#aaa">Click Approve to give Username + Password</p>"""
+    <body><h2>💰 Approve Payments</h2><a href="/dashboard">← Dashboard</a><p style="color:#aaa">AUTO MODE ON - Payments approve themselves in 10 sec</p>"""
     if not rows:
         html += "<p>No payments yet</p>"
     for p in rows:
@@ -547,9 +565,9 @@ def admin_payments():
             html += f"""<br>Username: <b>{p['username']}</b><br>Password: <b>{p['password']}</b><br>Expires: {p['expires']}<br>"""
         html += f"""<small style="color:#888">{p['created_at']}</small><br><br>"""
         if p['status'] != 'PAID':
-            html += f"""<a class="btn" href="/admin/quick-approve/{p['id']}">✅ APPROVE</a>"""
+            html += f"""<a class="btn" href="/admin/quick-approve/{p['id']}">✅ APPROVE MANUALLY</a>"""
         else:
-            html += """<b style="color:#00ff88">✅ PAID</b>"""
+            html += """<b style="color:#00ff88">✅ PAID - AUTO APPROVED</b>"""
         html += "</div>"
     html += "</body></html>"
     return html
@@ -595,7 +613,7 @@ def admin_vouchers():
 
 @app.route('/api/health')
 def health():
-    return jsonify({'status': 'success', 'app': 'SignalMax'})
+    return jsonify({'status': 'success', 'app': 'SignalMax', 'auto_approve': AUTO_APPROVE})
 
 @app.route('/settings')
 @login_required
