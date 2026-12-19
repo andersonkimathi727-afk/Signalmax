@@ -547,6 +547,16 @@ def approve_payment(pid):
     flash(f"Approved! User: {username} Pass: {password} - Customer can now connect", 'success')
     return redirect(url_for('admin_payments'))
 
+# --- NEW: BACKUP APPROVE - NO FORM NEEDED, JUST OPEN THE LINK ---
+@app.route('/admin/quick-approve/<int:pid>')
+@login_required
+def quick_approve(pid):
+    result = auto_approve_payment(pid)
+    if not result:
+        return "<h1>Already approved or not found</h1><br><a href='/admin/payments'>Back to Payments</a>"
+    username, password, expires = result
+    return f"<h1>✅ APPROVED!</h1><h2>Username: {username}<br>Password: {password}<br>Expires: {expires}</h2><br><a href='/dashboard'>Back to Dashboard</a>"
+
 @app.route('/admin/vouchers', methods=['GET','POST'])
 @login_required
 def admin_vouchers():

@@ -2,52 +2,42 @@
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Approve Payments - SignalMax</title>
+<title>Approve Payments</title>
 <style>
-  body { background:#0a0a0a; color:white; font-family:Arial; padding:15px; margin:0; }
-  h2 { margin:0; }
-  .card { background:#1e1e1e; padding:15px; margin:12px 0; border-radius:12px; border:1px solid #333; }
-  .btn { background:#00ff88; color:black; border:none; padding:12px 22px; border-radius:8px; font-weight:bold; font-size:16px; cursor:pointer; width:100%; }
-  .paid { color:#00ff88; font-weight:bold; }
-  .pending { color:orange; font-weight:bold; }
-  a { color:#00ff88; text-decoration:none; }
-  .top { display:flex; justify-content:space-between; align-items:center; }
+body{background:#0a0a0a;color:white;font-family:Arial;padding:15px;margin:0}
+.card{background:#1e1e1e;padding:15px;margin:12px 0;border-radius:12px;border:1px solid #333}
+.btn{background:#00ff88;color:black;border:none;padding:13px;width:100%;border-radius:8px;font-weight:bold;font-size:17px;cursor:pointer}
+a{color:#00ff88;text-decoration:none}
 </style>
 </head>
 <body>
-
-<div class="top">
-  <h2>💰 Approve Payments</h2>
-  <a href="/dashboard">← Dashboard</a>
-</div>
+<h2>💰 Approve Payments</h2>
+<a href="/dashboard">← Dashboard</a>
 <p style="color:#aaa">Click Approve to give Username + Password</p>
 
 {% for p in payments %}
 <div class="card">
-  <b style="font-size:18px">{{ p['phone'] }}</b><br>
-  KES {{ p['amount'] }} - {{ p['plan'] }}<br>
-  Status: <span class="{% if p['status']=='PAID' %}paid{% else %}pending{% endif %}">{{ p['status'] }}</span><br>
-  {% if p['status']=='PAID' %}
-  <br>Username: <b>{{ p['username'] }}</b><br>
-  Password: <b>{{ p['password'] }}</b><br>
-  Expires: {{ p['expires'] }}<br>
-  {% endif %}
-  <small style="color:#888">{{ p['created_at'] }}</small>
-  <br><br>
-  {% if p['status'] != 'PAID' %}
-  <!-- THIS IS THE FIX: correct route name -->
-  <form method="POST" action="/admin/approve_payment/{{ p['id'] }}">
-    <button class="btn" type="submit">✅ APPROVE</button>
-  </form>
-  {% else %}
-  <div class="paid">✅ PAID</div>
-  {% endif %}
+<b style="font-size:18px">{{ p['phone'] }}</b><br>
+KES {{ p['amount'] }} - {{ p['plan'] }}<br>
+Status: <b style="color:{% if p['status']=='PAID' %}#00ff88{% else %}orange{% endif %}">{{ p['status'] }}</b><br>
+{% if p['status']=='PAID' %}
+<br>Username: <b>{{ p['username'] }}</b><br>
+Password: <b>{{ p['password'] }}</b><br>
+Expires: {{ p['expires'] }}<br>
+{% endif %}
+<small style="color:#888">{{ p['created_at'] }}</small><br><br>
+{% if p['status'] != 'PAID' %}
+<form method="POST" action="/admin/payments/approve/{{ p['id'] }}">
+<button class="btn" type="submit">✅ APPROVE</button>
+</form>
+<br>
+<a href="/admin/quick-approve/{{ p['id'] }}">Or click here if button fails → Quick Approve</a>
+{% else %}
+<b style="color:#00ff88">✅ PAID</b>
+{% endif %}
 </div>
 {% else %}
 <p>No payments yet</p>
 {% endfor %}
-
-<br><a href="/dashboard">← Back to Dashboard</a>
-
 </body>
 </html>
