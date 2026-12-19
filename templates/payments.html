@@ -1,14 +1,29 @@
-{% extends "base.html" %}{% block content %}
-<h1>Transactions</h1><p class="sub">Revenue • This Month</p>
-<div class="grid">
-<div class="card"><div class="icon o">📅</div><small>THIS MONTH</small><h2>KES {{ total_revenue or 0 }}</h2></div>
-<div class="card"><div class="icon b">📶</div><small>HOTSPOT</small><h2>KES 0</h2></div>
-<div class="card"><div class="icon p">🔗</div><small>PPPOE</small><h2>KES 0</h2></div>
-<div class="card"><div class="icon g">🧾</div><small>ALL TIME</small><h2>KES {{ total_revenue or 0 }}</h2></div>
+{% extends "base.html" %}
+{% block content %}
+<h2 style="color:white">M-Pesa Payments - Approve Here</h2>
+<p style="color:#aaa">Click Approve to give customer Username + Password</p>
+
+{% for p in payments %}
+<div style="background:#1e1e1e; padding:15px; margin:10px 0; border-radius:10px; color:white; display:flex; justify-content:space-between; align-items:center">
+  <div>
+    <b>{{ p['phone'] }}</b> - KES {{ p['amount'] }} - {{ p['plan'] }}<br>
+    Status: <b style="color:{% if p['status']=='PAID' %}#00ff88{% else %}orange{% endif %}">{{ p['status'] }}</b>
+    {% if p['status']=='PAID' %}
+    <br>Username: <b>{{ p['username'] }}</b> | Password: <b>{{ p['password'] }}</b> | Expires: {{ p['expires'] }}
+    {% endif %}
+    <br><small>{{ p['created_at'] }}</small>
+  </div>
+  {% if p['status'] != 'PAID' %}
+  <form method="POST" action="/admin/payments/approve/{{ p['id'] }}">
+    <button type="submit" style="background:#00ff88; color:black; border:none; padding:10px 20px; border-radius:8px; font-weight:bold; cursor:pointer">Approve</button>
+  </form>
+  {% else %}
+  <span style="color:#00ff88; font-weight:bold">✅ PAID</span>
+  {% endif %}
 </div>
-<div class="section"><b>Where your M-Pesa money went</b><p class="sub">This month</p><div style="height:6px;background:#2a2a2e;border-radius:10px;overflow:hidden"><div style="width:0%;height:100%;background:#ffa500"></div></div><br><div style="display:flex;justify-content:space-between"><span>● Sent directly to you<br><small style="color:#888">0 payments</small></span><b>KES 0</b></div><br><div style="display:flex;justify-content:space-between"><span style="color:#ffa500">● Collected by SIGNALMAX<br><small style="color:#888">0 payments</small></span><b>KES 0</b></div></div>
-<br><input placeholder="Search phone, receipt, reference... 🔍">
-<div class="pill"><a href="#">All Types</a><a href="#">Direct & SIGNALMAX</a><a href="#">All Status</a></div>
-<input type="date">
-{% if transactions and transactions|length>0 %}{% for t in transactions %}<div class="row"><div><b>{{ t.phone }}</b><br><small>{{ t.package }} • {{ t.date }}</small></div><b style="color:#ffa500">KES {{ t.amount }}</b></div>{% endfor %}{% else %}<div class="empty"><h3>No transactions yet</h3><p>Payments will appear here when customers pay. No fake receipts.</p></div>{% endif %}
+{% else %}
+<p style="color:white">No payments yet</p>
+{% endfor %}
+
+<a href="/dashboard" style="color:#00ff88">← Back to Dashboard</a>
 {% endblock %}
