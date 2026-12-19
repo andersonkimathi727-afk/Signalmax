@@ -33,7 +33,7 @@ MPESA_NUMBER = os.environ.get("MPESA_NUMBER", "0725661226")
 DARAJA_CONSUMER_KEY = os.environ.get("DARAJA_CONSUMER_KEY", "")
 DARAJA_CONSUMER_SECRET = os.environ.get("DARAJA_CONSUMER_SECRET", "")
 DARAJA_PASSKEY = os.environ.get("DARAJA_PASSKEY", "")
-DARAJA_SHORTCODE = os.environ.get("DARAJA_SHORTCODE", "3776964")
+DARAJA_SHORTCODE = os.environ.get("DARAJA_SHORTCODE", "174379")
 DARAJA_CALLBACK_URL = os.environ.get("DARAJA_CALLBACK_URL", "https://signalmax.onrender.com/api/callback")
 DARAJA_BASE_URL = os.environ.get("DARAJA_BASE_URL", "https://sandbox.safaricom.co.ke")
 
@@ -196,7 +196,7 @@ def send_stk_push(phone, amount, plan):
     password = base64.b64encode(f"{DARAJA_SHORTCODE}{DARAJA_PASSKEY}{timestamp}".encode()).decode()
     token = daraja_token()
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
-    payload = {"BusinessShortCode": DARAJA_SHORTCODE, "Password": password, "Timestamp": timestamp, "TransactionType": "CustomerBuyGoodsOnline", "Amount": int(amount), "PartyA": phone, "PartyB": DARAJA_SHORTCODE, "PhoneNumber": phone, "CallBackURL": DARAJA_CALLBACK_URL, "AccountReference": f"SIGNALMAX-{plan}", "TransactionDesc": f"SIGNALMAX WIFI {plan}"}
+    payload = {"BusinessShortCode": DARAJA_SHORTCODE, "Password": password, "Timestamp": timestamp, "TransactionType": "CustomerPayBillOnline", "Amount": int(amount), "PartyA": phone, "PartyB": DARAJA_SHORTCODE, "PhoneNumber": phone, "CallBackURL": DARAJA_CALLBACK_URL, "AccountReference": f"SIGNALMAX-{plan}", "TransactionDesc": "WIFI PAYMENT"}
     url = f"{DARAJA_BASE_URL}/mpesa/stkpush/v1/processrequest"
     r = requests.post(url, json=payload, headers=headers, timeout=20)
     print("STK Response:", r.text)
@@ -388,7 +388,6 @@ def delete_package(package_id):
     flash('Package deleted.', 'success')
     return redirect(url_for('packages'))
 
-# ===== PORTAL API - READS FROM SAME DB AS DASHBOARD - NO SAVED PRICES =====
 @app.route('/api/packages')
 def api_packages():
     db = get_db()
@@ -400,7 +399,6 @@ def api_packages():
         "speed": r["speed"],
         "description": r["description"] or ""
     } for r in rows])
-# ===== END PORTAL API =====
 
 @app.route('/transactions')
 @login_required
@@ -452,7 +450,6 @@ def add_invoice():
     cust = get_db().execute('SELECT id,name FROM customers ORDER BY name').fetchall()
     return render_template('add_invoice.html', customers=cust)
 
-# ===== PORTAL - FIXED ONCE AND FOR ALL - READS FROM DB =====
 @app.route('/portal')
 def portal():
     rows = get_db().execute('SELECT * FROM packages WHERE status="Active" ORDER BY price ASC').fetchall()
