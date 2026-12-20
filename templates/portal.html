@@ -31,7 +31,6 @@ input{width:92%;display:block;margin:14px auto;padding:12px;border:1px solid #55
 button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-radius:4px;font-size:16px;cursor:pointer;color:#fff}
 .reconnect{background:linear-gradient(90deg,#ff2d00,#ff9100,#c6ff00);color:#000;font-weight:bold}
 .activate{background:#00c853;font-weight:bold}
-.testpay{background:#ff9100 !important;color:#000 !important;font-weight:bold}
 .login{background:linear-gradient(90deg,#29b6f6,#00b0ff);font-weight:700;letter-spacing:2px}
 .row{display:flex;justify-content:space-between;padding:6px 2px;color:#fff;font-size:15px}
 .points{text-align:center;line-height:1.5}
@@ -39,7 +38,7 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
 .tv{position:fixed;right:14px;bottom:22px;width:auto;z-index:99;background:#ff1744;color:#fff;font-weight:700;padding:14px 22px;border-radius:30px;margin:0}
 .resultBox{display:none;background:#fff;color:#000;border-radius:8px;padding:14px;margin:10px auto;width:92%;text-align:center}
 .resultBox b{font-size:18px;color:#00a651}
-/* ===== NEW: POPUP MODAL ===== */
+/* POPUP - HIDDEN UNTIL YOU TAP A PACKAGE */
 .modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);z-index:999;justify-content:center;align-items:center;padding:15px}
 .modal-overlay.show{display:flex}
 .modal-box{background:linear-gradient(135deg,#004d25,#00280f);border:2px solid #00ff6a;border-radius:14px;padding:20px 14px;width:100%;max-width:420px;position:relative;text-align:center;box-shadow:0 10px 40px rgba(0,255,106,0.3)}
@@ -48,6 +47,8 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
 .close-btn{position:absolute;top:8px;right:12px;background:none;border:none;color:#fff;font-size:26px;font-weight:bold;width:auto;margin:0;padding:0;cursor:pointer}
 .modal-box input{width:100%;margin:12px 0}
 .modal-box button{width:100%;margin:8px 0}
+.pay-result{display:none;background:#e8fff0;color:#000;border-radius:8px;padding:14px;margin:10px 0;text-align:center}
+.pay-result b{font-size:18px;color:#00a651}
 </style>
 </head>
 <body>
@@ -64,7 +65,7 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
 <div class="packages2" id="packagesBottom"></div>
 <p id="pkgStatus" class="center" style="color:#ffcc00;font-size:13px">Loading packages from DB...</p>
 
-<!-- ===== NEW: POPUP FOR PAYMENT - SAME PAGE ===== -->
+<!-- POPUP ONLY - NOT ON PORTAL PAGE -->
 <div id="payModal" class="modal-overlay" onclick="if(event.target==this) closePayPopup()">
   <div class="modal-box">
     <button class="close-btn" onclick="closePayPopup()">✕</button>
@@ -72,10 +73,8 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
     <p>Enter your M-PESA number to pay</p>
     <input id="phone" type="tel" placeholder="Enter phone number e.g. 0725661226">
     <button class="activate" onclick="payNow()">PAY NOW</button>
-    <button class="testpay" onclick="testPay()">🧪 TEST PAY (Sandbox)</button>
     <p id="payStatus" class="center" style="color:#ffcc00"></p>
-    <div id="payResult" class="resultBox"></div>
-    <p style="font-size:12px;margin-top:8px">After payment, copy Username + Password and LOGIN below.</p>
+    <div id="payResult" class="pay-result"></div>
   </div>
 </div>
 
@@ -197,29 +196,6 @@ async function payNow(){
       document.getElementById('payStatus').innerText='⏳ Waiting for M-Pesa confirmation... '+(i+1)+'/12 - If you already paid, use Reconnect below.';
     }
     document.getElementById('payStatus').innerText='Still PENDING. If you paid, use Reconnect with your phone + amount to get your login.';
-  }catch(e){
-    document.getElementById('payStatus').innerText='Error: '+e.message;
-  }
-}
-async function testPay(){
-  let ph=document.getElementById('phone').value.trim();
-  if(!pkg || !price) return alert('First tap a package');
-  if(ph.length<10) return alert('Enter correct phone number');
-  document.getElementById('payStatus').innerText='🧪 TEST MODE: Simulating payment for '+ph+' KSH '+price+'...';
-  document.getElementById('payResult').style.display='none';
-  try{
-    let res=await fetch('/api/simulate-payment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:ph, amount:price, plan:pkg})});
-    let data=await res.json();
-    if(!data.ok){
-      document.getElementById('payStatus').innerText='❌ '+data.message;
-      return;
-    }
-    document.getElementById('payStatus').innerText='✅ TEST PAID! Auto-approved instantly:';
-    let box=document.getElementById('payResult');
-    box.style.display='block';
-    box.innerHTML=`<b>Username: ${data.username}</b><br><b>Password: ${data.password}</b><br>Plan: ${data.plan}<br>Expires: ${data.expires}<br><br>Copy them and LOGIN below.`;
-    document.getElementById('loginUser').value=data.username;
-    document.getElementById('loginPass').value=data.password;
   }catch(e){
     document.getElementById('payStatus').innerText='Error: '+e.message;
   }
