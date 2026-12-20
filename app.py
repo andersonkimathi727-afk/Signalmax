@@ -533,6 +533,27 @@ def api_check():
         return jsonify({"status":"PAID","username":row['username'],"password":row['password'],"expires":row['expires'],"plan":row['plan'],"hotspot_url":MIKROTIK_HOTSPOT_URL})
     return jsonify({"status":"PENDING"})
 
+# ===== NEW: SANDBOX FAKE CUSTOMER - INSTANT AUTO-APPROVE =====
+@app.route('/api/simulate-payment', methods=['POST'])
+def simulate_payment():
+    data = request.get_json(force=True, silent=True) or {}
+    phone = str(data.get('phone','')).strip()
+    try: amount = float(data.get('amount', 5))
+    except: amount = 5
+    plan = str(data.get('plan','1hour')) or '1hour'
+    if len(phone) < 10:
+        return jsonify({"ok": False, "message": "Enter phone"}), 400
+    db = get_db()
+    cur = db.execute("INSERT INTO payments (phone, amount, plan, status, created_at) VALUES (?,?,?,'PENDING',?)", (phone, amount, plan, datetime.now().isoformat(timespec='seconds')))
+    payment_id = cur.lastrowid
+    db.commit()
+    result = auto_approve_payment(payment_id)
+    if not result:
+        return jsonify({"ok": False, "message": "Already approved"}), 400
+    username, password, expires = result
+    print(f"[SIMULATE] FAKE PAID {phone} -> {username}")
+    return jsonify({"ok": True, "status": "PAID", "username": username, "password": password, "expires": expires, "plan": plan, "hotspot_url": MIKROTIK_HOTSPOT_URL})
+
 @app.route('/api/voucher', methods=['POST'])
 def api_voucher():
     data = request.get_json(force=True, silent=True) or {}

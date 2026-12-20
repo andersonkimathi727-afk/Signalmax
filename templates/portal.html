@@ -31,6 +31,7 @@ input{width:92%;display:block;margin:14px auto;padding:12px;border:1px solid #55
 button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-radius:4px;font-size:16px;cursor:pointer;color:#fff}
 .reconnect{background:linear-gradient(90deg,#ff2d00,#ff9100,#c6ff00);color:#000;font-weight:bold}
 .activate{background:#00c853;font-weight:bold}
+.testpay{background:#ff9100 !important;color:#000 !important;font-weight:bold}
 .login{background:linear-gradient(90deg,#29b6f6,#00b0ff);font-weight:700;letter-spacing:2px}
 .row{display:flex;justify-content:space-between;padding:6px 2px;color:#fff;font-size:15px}
 .points{text-align:center;line-height:1.5}
@@ -59,6 +60,7 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
   <h2 id="selected"></h2>
   <input id="phone" type="tel" placeholder="Enter phone number e.g. 0725661226">
   <button class="activate" onclick="payNow()">PAY NOW</button>
+  <button class="testpay" onclick="testPay()">🧪 TEST PAY (Sandbox - Fake Customer)</button>
   <p id="payStatus" class="center" style="color:#ffcc00"></p>
   <div id="payResult" class="resultBox"></div>
 </div>
@@ -95,7 +97,7 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
   <div class="row"><span>Plan:</span><span id="dbPlan">-</span></div>
   <div class="row"><span>Expires:</span><span id="dbExpires">-</span></div>
   <div class="row"><span>Time Left:</span><span id="dbTimeLeft">-</span></div>
-  <div class="row"><span>data:[STRIPPED] id="dbData">-</span></div>
+  <div class="row"><span>data:</span><span id="dbData">-</span></div>
 </div>
 
 <div class="box">
@@ -137,7 +139,7 @@ async function loadPackages(){
     let res=await fetch('/api/packages?t='+Date.now(),{cache:'no-store'});
     if(!res.ok) throw new Error('API '+res.status);
     let data=await res.json();
-    let list=Array.isArray(data)?data:[STRIPPED]
+    let list=Array.isArray(data)?data:(data.packages||data.items||[]);
     if(!list || list.length===0) throw new Error('DB returned empty');
     document.getElementById('pkgStatus').innerText='Live from DB ✓';
     renderPackages(list);
@@ -163,7 +165,6 @@ async function payNow(){
       return;
     }
     document.getElementById('payStatus').innerText='✅ '+data.message+' - Waiting for payment confirmation...';
-    // Poll DB every 5 sec for up to 60 sec - real check
     for(let i=0;i<12;i++){
       await new Promise(r=>setTimeout(r,5000));
       let check=await fetch('/api/check?phone='+encodeURIComponent(ph)+'&amount='+price).then(r=>r.json());
@@ -184,6 +185,31 @@ async function payNow(){
   }
 }
 
+// ===== NEW: SANDBOX TEST PAY - FAKE CUSTOMER INSTANT AUTO-APPROVE =====
+async function testPay(){
+  let ph=document.getElementById('phone').value.trim();
+  if(!pkg || !price) return alert('First tap a package');
+  if(ph.length<10) return alert('Enter correct phone number');
+  document.getElementById('payStatus').innerText='🧪 TEST MODE: Simulating payment for '+ph+' KSH '+price+'...';
+  document.getElementById('payResult').style.display='none';
+  try{
+    let res=await fetch('/api/simulate-payment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:ph, amount:price, plan:pkg})});
+    let data=await res.json();
+    if(!data.ok){
+      document.getElementById('payStatus').innerText='❌ '+data.message;
+      return;
+    }
+    document.getElementById('payStatus').innerText='✅ TEST PAID! Auto-approved instantly:';
+    let box=document.getElementById('payResult');
+    box.style.display='block';
+    box.innerHTML=`<b>Username: ${data.username}</b><br><b>Password: ${data.password}</b><br>Plan: ${data.plan}<br>Expires: ${data.expires}<br><br>Copy them and LOGIN below.`;
+    document.getElementById('loginUser').value=data.username;
+    document.getElementById('loginPass').value=data.password;
+  }catch(e){
+    document.getElementById('payStatus').innerText='Error: '+e.message;
+  }
+}
+
 // ===== REAL VOUCHER - CHECKS DB, MARKS USED, NO FAKE =====
 async function activateVoucher(){
   let code=document.getElementById('voucher').value.trim().toUpperCase();
@@ -198,12 +224,9 @@ async function activateVoucher(){
       return;
     }
     document.getElementById('voucherStatus').innerText='✅ '+data.message;
-    // Message from server is like: "Voucher activated! Username: SIG1234 Password: 1234 Plan: Weekly"
-    // Show it big so client can copy
     let box=document.getElementById('voucherResult');
     box.style.display='block';
     box.innerHTML=`<b>${data.message}</b><br><br>Copy Username & Password and LOGIN below.`;
-    // Try to auto-fill login fields from message
     let m=data.message.match(/Username:\s*(\S+).*Password:\s*(\S+)/i);
     if(m){ document.getElementById('loginUser').value=m[1]; document.getElementById('loginPass').value=m[2]; }
   }catch(e){
@@ -240,8 +263,6 @@ function doLogin(){
   let u=document.getElementById('loginUser').value.trim();
   let p=document.getElementById('loginPass').value.trim();
   if(!u || !p) return alert('Enter username and password from payment/voucher');
-  // MikroTik Hotspot login - this is the real hotspot login, not admin login
-  // If you use MikroTik hotspot, this form posts to hotspot. Fallback: show instructions
   alert('Use these on WiFi login page:\nUsername: '+u+'\nPassword: '+p+'\n\nIf WiFi login page did not pop up, turn WiFi off/on and reconnect to SIGNALMAX WIFI.');
 }
 
