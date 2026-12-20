@@ -26,8 +26,6 @@ app.config['REMEMBER_COOKIE_HTTPONLY'] = True
 app.config['REMEMBER_COOKIE_SAMESITE'] = 'Lax'
 
 # ===== AUTO APPROVE - SANDBOX TEST MODE =====
-# True = auto-approve 10 sec after Pay (for testing, no MikroTik needed)
-# False = wait for real Daraja callback (for LIVE)
 AUTO_APPROVE = os.environ.get("AUTO_APPROVE", "true").lower() == "true"
 
 MIKROTIK_HOST = os.environ.get("MIKROTIK_HOST", "192.168.88.1")
@@ -288,6 +286,51 @@ def live_stats():
     recent = db.execute("SELECT phone, amount, plan, status, created_at FROM payments ORDER BY id DESC LIMIT 5").fetchall()
     return jsonify({'total_customers': tc, 'active_customers': ac, 'total_revenue': float(rev or 0), 'today_revenue': float(today or 0), 'pending_payments': pending, 'pending_invoices': pi, 'online_now': online, 'router_status': router_status, 'recent': [dict(r) for r in recent]})
 
+# ===== NEW: LIVE DASHBOARD API FOR CENTIPID-STYLE DASHBOARD =====
+@app.route('/api/admin-stats')
+@login_required
+def admin_stats():
+    db = get_db()
+    tc = db.execute('SELECT COUNT(*) FROM customers').fetchone()[0]
+    rev = db.execute("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE status='Completed'").fetchone()[0]
+    today = db.execute("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE status='Completed' AND date(created_at)=date('now')").fetchone()[0]
+    pending = db.execute("SELECT COUNT(*) FROM payments WHERE status='PENDING'").fetchone()[0]
+    pi = db.execute("SELECT COUNT(*) FROM invoices WHERE status='Unpaid'").fetchone()[0]
+    tr = db.execute('SELECT COUNT(*) FROM routers').fetchone()[0]
+    online = 0
+    try:
+        rows = db.execute("SELECT expires FROM payments WHERE status='PAID'").fetchall()
+        for r in rows:
+            try:
+                if datetime.strptime(r['expires'], '%Y-%m-%d %H:%M') > datetime.now():
+                    online += 1
+            except: pass
+    except: pass
+    payments = db.execute("SELECT id, phone, amount, plan, status, username, password, expires, created_at FROM payments ORDER BY id DESC LIMIT 10").fetchall()
+    return jsonify({
+        "ok": True,
+        "total_customers": tc,
+        "total_revenue": float(rev or 0),
+        "today_revenue": float(today or 0),
+        "online_now": online,
+        "total_routers": tr,
+        "pending": pending,
+        "pending_invoices": pi,
+        "payments": [dict(p) for p in payments]
+    })
+
+@app.route('/api/admin-payments')
+@login_required
+def api_admin_payments():
+    db = get_db()
+    rows = db.execute("SELECT * FROM payments ORDER BY id DESC LIMIT 20").fetchall()
+    return jsonify({"ok": True, "payments": [dict(r) for r in rows]})
+
+@app.route('/api/account-status')
+def api_account_status():
+    # Portal calls this - return empty safe values so portal never breaks
+    return jsonify({"user": {"name": "-", "plan": "-", "expires": "-", "timeLeft": "-", "data": "-"}, "points": 0, "worth": "0.00"})
+
 @app.route('/customers')
 @login_required
 def customers():
@@ -407,13 +450,7 @@ def delete_package(package_id):
 def api_packages():
     db = get_db()
     rows = db.execute('SELECT id, name, price, speed, description FROM packages WHERE status="Active" ORDER BY price ASC').fetchall()
-    return jsonify([{
-        "id": r["id"],
-        "name": r["name"],
-        "price": r["price"],
-        "speed": r["speed"],
-        "description": r["description"] or ""
-    } for r in rows])
+    return jsonify([{"id": r["id"], "name": r["name"], "price": r["price"], "speed": r["speed"], "description": r["description"] or ""} for r in rows])
 
 @app.route('/transactions')
 @login_required
@@ -484,7 +521,6 @@ def api_pay():
     payment_id = cur.lastrowid
     db.commit()
     print(f"[REAL] NEW PAYMENT ATTEMPT {phone} KSH {amount} {plan} ID {payment_id}")
-    # ===== AUTO MODE: auto-approve after 10 sec, no manual click =====
     if AUTO_APPROVE:
         delayed_auto_approve(payment_id, delay=10)
         return jsonify({"ok": True, "message": "Payment received! Auto-approving in 10 seconds... Your Username + Password will appear automatically.", "payment_id": payment_id, "auto": True})
@@ -533,7 +569,6 @@ def api_check():
         return jsonify({"status":"PAID","username":row['username'],"password":row['password'],"expires":row['expires'],"plan":row['plan'],"hotspot_url":MIKROTIK_HOTSPOT_URL})
     return jsonify({"status":"PENDING"})
 
-# ===== NEW: SANDBOX FAKE CUSTOMER - INSTANT AUTO-APPROVE =====
 @app.route('/api/simulate-payment', methods=['POST'])
 def simulate_payment():
     data = request.get_json(force=True, silent=True) or {}

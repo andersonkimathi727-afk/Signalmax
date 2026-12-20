@@ -1,191 +1,115 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SignalMax - Dashboard</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SignalMax | Admin Dashboard</title>
 <style>
-*{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif}
-:root{--bg:#0A0F0D;--card:#121815;--border:#1E2E26;--green:#00E676;--dark:#0F2A1D;--grey:#8A9A92;--yellow:#FFC107;--red:#FF5252}
-body{background:var(--bg);color:#fff;display:flex;min-height:100vh}
-.sidebar{width:240px;background:#0B1511;border-right:1px solid var(--border);padding:20px 16px;position:fixed;height:100vh;left:0;top:0;display:flex;flex-direction:column}
-.logo{font-size:22px;font-weight:800;letter-spacing:-0.5px;margin-bottom:6px}.logo span{color:var(--green)}
-.isp-badge{background:var(--dark);border:1px solid var(--border);padding:8px 10px;border-radius:10px;font-size:12px;color:#C8E6C9;margin-bottom:22px}.isp-badge b{color:#fff}
-.menu a{display:flex;gap:10px;padding:11px 12px;border-radius:10px;color:#B9C9BE;text-decoration:none;font-size:14px;font-weight:600;margin-bottom:4px;transition:all .2s ease}
-.menu a:hover{background:rgba(0,230,118,0.08);color:#fff}
-.menu a.active{background:linear-gradient(90deg, rgba(0,230,118,0.22) 0%, rgba(0,230,118,0.08) 100%);color:#fff;border-left:3px solid var(--green);box-shadow:inset 0 0 20px rgba(0,230,118,0.08)}
-.sidebar-bottom{margin-top:auto;background:var(--card);border:1px solid var(--border);padding:12px;border-radius:12px;font-size:12px}
-.dot{width:8px;height:8px;background:var(--green);border-radius:50%;display:inline-block;box-shadow:0 0 0 4px rgba(0,230,118,.2);animation:pulse 1.5s infinite}
-.live-badge{background:rgba(0,230,118,.15);color:#00E676;border:1px solid #00E676;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:800}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(0,230,118,.4)}100%{box-shadow:0 0 0 8px rgba(0,230,118,0)}}
-.main{margin-left:240px;flex:1;padding:0 22px 22px;max-width:1200px;width:100%}
-.topbar{display:flex;gap:12px;align-items:center;padding:16px 0;position:sticky;top:0;background:var(--bg);z-index:10}
-.search{flex:1;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;color:#fff;outline:none;font-size:14px}.search::placeholder{color:var(--grey)}
-.top-btn{background:var(--card);border:1px solid var(--border);color:#fff;padding:10px 14px;border-radius:12px;text-decoration:none;font-size:13px;font-weight:700}.top-btn.red{background:#FF5252;border-color:#FF5252}
-h1{font-size:24px;letter-spacing:-0.5px}.sub{color:var(--grey);font-size:13px;margin:4px 0 18px}
-.alert{background:#1A1A0A;border:1px solid var(--yellow);padding:14px 16px;border-radius:12px;margin-bottom:16px;font-weight:700;font-size:14px;display:flex;justify-content:space-between;align-items:center}
-.alert a{background:var(--red);color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-size:13px}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
-.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px}
-.card small{color:var(--grey);font-size:11px;text-transform:uppercase;letter-spacing:.8px;font-weight:700}
-.card h2{font-size:30px;margin:8px 0 4px;letter-spacing:-1px}.card p{font-size:12px;color:var(--grey)}
-.split{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:16px}
-.box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px}.box h3{font-size:15px;margin-bottom:12px}
-.expire-item{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px}
-.live-item{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px}
-.btn-green{background:var(--green);color:#000;padding:10px 14px;border-radius:10px;border:none;font-weight:800;width:100%;margin-top:12px;cursor:pointer}
-.btn-outline{background:transparent;border:1px solid var(--border);color:#fff;padding:10px 14px;border-radius:10px;font-weight:700;width:100%;margin-top:8px;cursor:pointer}
-table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;padding:10px;color:var(--grey);font-size:11px;text-transform:uppercase}td{padding:12px 10px;border-top:1px solid var(--border)}
-.badge{padding:4px 10px;border-radius:20px;font-weight:700;font-size:11px}.badge.ok{background:rgba(0,230,118,.15);color:var(--green)}.badge.pend{background:rgba(255,193,7,.15);color:var(--yellow)}
-.empty{text-align:center;padding:28px;color:var(--grey);font-size:13px}
-.flash{background:rgba(0,230,118,.15);border:1px solid var(--green);padding:12px;border-radius:10px;margin:12px 0;font-size:13px}
-.actions{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}.actions a{padding:11px 16px;border-radius:12px;text-decoration:none;font-weight:700;font-size:13px;background:var(--card);border:1px solid var(--border);color:#fff}.actions a.primary{background:var(--green);color:#000;border-color:var(--green)}
-@media(max-width:900px){.sidebar{display:none}.main{margin-left:0;padding:0 14px 14px}.grid{grid-template-columns:1fr 1fr}.split{grid-template-columns:1fr}.topbar{flex-wrap:wrap}}
-</style>
-</head>
-<body>
-<aside class="sidebar">
-  <div class="logo">Signal<span>Max</span></div>
-  <div class="isp-badge" style="background:linear-gradient(135deg,#0f2a1a,#123a22);border:1px solid rgba(0,255,106,.4);padding:10px 12px">
-    <span style="color:#00ff6a;font-weight:900;font-size:13px;letter-spacing:.5px">ISP:</span>
-    <span style="background:linear-gradient(90deg,#00ff6a,#00e5ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-weight:900;font-size:15px;letter-spacing:.5px">SIGNALMAX</span><br>
-    <span style="font-size:11px;font-weight:800;letter-spacing:3px"><span style="color:#ffcc00">PUBLIC</span> <span style="color:#00e5ff">WIFI</span> <span style="color:#ff6b00">●</span></span>
-  </div>
-  <nav class="menu">
-    <a href="/dashboard" class="active">📊 Overview</a>
-    <a href="/customers">👥 Customers</a>
-    <a href="/routers">📡 Routers</a>
-    <a href="/packages">📦 Packages</a>
-    <a href="/transactions">💳 Transactions</a>
-    <a href="/invoices">🧾 Invoices</a>
-    <a href="/admin/vouchers">🎟️ Vouchers</a>
-    <a href="/admin/payments">💰 Approve Payments <span id="pendingBadge">{% if pending_payments %}({{ pending_payments }}){% endif %}</span></a>
-  </nav>
-  <div class="sidebar-bottom"><span class="dot"></span> <span id="routerStatus">{{ router_status or 'Router Status: Checking...' }}</span><br><span style="color:#8A9A92">Live from MikroTik • <span id="liveClock">Live</span></span></div>
-</aside>
-<main class="main">
-  <div class="topbar">
-    <input class="search" placeholder="🔍 Search customers by name, phone, username..." onkeyup="if(event.key==='Enter') window.location='/customers?search='+this.value">
-    <span class="live-badge"><span class="dot"></span> LIVE</span>
-    <a class="top-btn" href="/portal" target="_blank">📱 Portal</a>
-    <a class="top-btn" href="/customers">+ Add Customer</a>
-    <span style="font-size:13px;color:#8A9A92">Welcome, Admin!</span>
-    <a class="top-btn red" href="/logout">Logout</a>
-  </div>
-  {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}{% for cat,msg in messages %}<div class="flash">{{ msg }}</div>{% endfor %}{% endif %}{% endwith %}
-  <h1>Overview <span style="font-size:13px;color:#8A9A92;font-weight:400">• Real-Time</span></h1>
-  <div class="sub">Today: <b style="color:#fff" id="todayRevenue">KSH {{ today_revenue or 0 }}</b> collected • <span id="lastUpdated">Updated just now</span></div>
-  <div id="pendingAlert" style="display:{% if pending_payments and pending_payments > 0 %}block{% else %}none{% endif %}">
-    <div class="alert">⏳ <span id="pendingCount">{{ pending_payments or 0 }}</span> NEW M-PESA PAYMENT(S) WAITING! <a href="/admin/payments">APPROVE NOW →</a></div>
-  </div>
-  <div class="actions">
-    <a class="primary" href="/admin/payments">💰 Approve Payments (<span id="pendingCount2">{{ pending_payments or 0 }}</span>)</a>
-    <a href="/admin/vouchers">🎟️ Create Voucher</a>
-    <a href="/customers">👥 Customers</a>
-  </div>
-  <div class="grid">
-    <div class="card"><small>Total Customers</small><h2 id="totalCustomers">{{ total_customers or 0 }}</h2><p><span id="activeCustomers">{{ active_customers or 0 }}</span> Active now</p></div>
-    <div class="card"><small>Total Revenue</small><h2 id="totalRevenue">KSH {{ total_revenue or 0 }}</h2><p>Today: <span id="todayRevenue2">KSH {{ today_revenue or 0 }}</span></p></div>
-    <div class="card"><small>● Online Now</small><h2 id="onlineNow">{{ online_now if online_now is defined else active_customers or 0 }}</h2><p><span class="dot"></span> Live from MikroTik<br><span id="onlineNow2">{{ online_now if online_now is defined else active_customers or 0 }}</span> / <span id="totalCustomers2">{{ total_customers or 0 }}</span> connected</p></div>
-    <div class="card"><small>Total Routers</small><h2>{{ total_routers or 0 }}</h2><p>MikroTik Hotspots<br><span style="color:#FF5252"><span id="pendingInvoices">{{ pending_invoices or 0 }}</span> Pending Invoices</span></p></div>
-  </div>
-  <div class="split">
-    <div class="box">
-      <h3>Revenue - Last 7 Days <span style="font-size:11px;color:#8A9A92">• Live</span></h3>
-      <div id="chartWrap">
-        {% if chart_data and chart_data|length > 0 %}
-        <canvas id="revChart" height="120"></canvas>
-        {% else %}
-        <div class="empty" id="chartEmpty">No revenue data for last 7 days yet.<br>Chart will appear automatically once payments come in.</div>
-        {% endif %}
-      </div>
-      <h3 style="margin-top:18px">🔴 Live Activity - Real Client Payments</h3>
-      <div id="liveFeed">
-        {% if recent_transactions %}
-          {% for t in recent_transactions[:5] %}
-          <div class="live-item"><span>{{ t.customer_name or 'Hotspot' }} • {{ t.reference }}</span><b>KSH {{ t.amount }} • {{ t.status }}</b></div>
-          {% endfor %}
-        {% else %}
-        <div class="empty" id="liveEmpty">No live activity yet.<br>When a client pays on /portal, it will show here in seconds.</div>
-        {% endif %}
-      </div>
-    </div>
-    <div class="box">
-      <h3>⚠️ Expiring Soon</h3>
-      <div id="expiringList">
-      {% if expiring_customers and expiring_customers|length > 0 %}
-        {% for c in expiring_customers %}
-        <div class="expire-item"><span>{{ c.name or c.username }}<br><small style="color:#8A9A92">{{ c.phone }}</small></span><b style="color:#FFC107">Exp: {{ c.expiry }}</b></div>
-        {% endfor %}
-      {% else %}
-        <p style="color:#8A9A92;font-size:13px">No customers expiring in next 3 days.</p>
-      {% endif %}
-      </div>
-      <button class="btn-outline" onclick="window.location='/customers'">View All Customers →</button>
-    </div>
-  </div>
-  <div class="box">
-    <h3>Recent Transactions</h3>
-    <div id="recentTableWrap">
-    {% if recent_transactions %}
-    <table><tr><th>Customer</th><th>Amount</th><th>Reference</th><th>Status</th></tr>
-    <tbody id="recentTbody">
-    {% for t in recent_transactions %}
-    <tr><td>{{ t.customer_name or 'Hotspot' }}</td><td><b>KSH {{ t.amount }}</b></td><td>{{ t.reference }}</td><td><span class="badge {% if t.status == 'Completed' %}ok{% else %}pend{% endif %}">{{ t.status }}</span></td></tr>
-    {% endfor %}
-    </tbody></table>
-    {% else %}
-    <div class="empty">No transactions yet today.<br>When a customer pays via M-Pesa, it will appear here automatically.</div>
-    {% endif %}
-    </div>
-  </div>
-  <p style="text-align:center;color:#666;font-size:12px;margin:18px">SIGNALMAX • Customer Care: 0725661226 • Powered by SignalMax</p>
-</main>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Inter,Arial,sans-serif}
+body{background:#f6f8fb;display:flex}
+.side{width:260px;background:#0b2a4a;color:#fff;min-height:100vh;padding:22px;position:fixed}
+.side h2{color:#38bdf8}.side p{color:#94a3b8;font-size:13px;margin:6px 0 20px}
+.side a{display:block;color:#cbd5e1;text-decoration:none;padding:12px;border-radius:10px;margin:4px 0}
+.side a:hover,.side a.act{background:#123a63;color:#fff}
+.main{margin-left:260px;padding:22px;width:100%}
+.top{display:flex;justify-content:space-between;align-items:center;background:#fff;padding:14px 18px;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.06);gap:10px}
+.search{flex:1;padding:11px;border:1px solid #e2e8f0;border-radius:10px}
+.live{background:#dcfce7;color:#166534;padding:8px 14px;border-radius:20px;font-weight:700;white-space:nowrap}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:18px 0}
+.card{background:#fff;padding:20px;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.card small{color:#64748b}.card b{font-size:28px;display:block;margin:8px 0}
+.btn{background:#0284c7;color:#fff;border:0;padding:11px 16px;border-radius:10px;cursor:pointer;font-weight:600;text-decoration:none;display:inline-block}
+.btn.green{background:#16a34a}.btn.light{background:#e2e8f0;color:#0f172a}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.box{background:#fff;padding:20px;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.06);margin-top:16px}
+table{width:100%;border-collapse:collapse}th,td{padding:11px;text-align:left;border-bottom:1px solid #e2e8f0;font-size:14px}
+.badge{padding:4px 10px;border-radius:20px;color:#fff;font-size:12px}.g{background:#16a34a}.r{background:#dc2626}.y{background:#eab308;color:#000}
+@media(max-width:900px){.side{display:none}.main{margin:0}.cards{grid-template-columns:1fr 1fr}}
+</style></head><body>
+<div class="side"><h2>SignalMax</h2><p>ISP Billing • OSS/BSS</p>
+<a class="act" href="/dashboard">🏠 Dashboard</a>
+<a href="/customers">👥 Subscribers</a>
+<a href="/admin/vouchers">🎫 Vouchers</a>
+<a href="/admin/payments">💳 Billing & Payments</a>
+<a href="/routers">📡 Routers / NAS</a>
+<a href="#">🎧 Helpdesk</a>
+<a href="#">📊 Reports</a>
+<a href="/settings">⚙️ Settings</a>
+<p style="margin-top:30px">Customer Portal:<br><b style="color:#fff">signalmax.onrender.com/portal</b><br><span style="color:#94a3b8;font-size:12px">{{ router_status or '' }}</span></p></div>
+
+<div class="main">
+<div class="top"><b>Revenue Overview</b><input class="search" id="searchBox" placeholder="Search customers by name, phone, PPPoE..." onkeyup="filterTable()"><span class="live">● LIVE</span><a class="btn light" href="/logout">Logout</a></div>
+
+<div class="row">
+<a href="/portal" style="text-decoration:none"><button class="btn light">📱 Portal</button></a>
+<a href="/customers/add" style="text-decoration:none"><button class="btn">+ Add Customer</button></a>
+<a href="/admin/payments" style="text-decoration:none"><button class="btn green" id="approveBtn">💰 Approve Payments ({{ pending_payments or 0 }})</button></a>
+<a href="/admin/vouchers" style="text-decoration:none"><button class="btn light">🎫 Create Voucher</button></a>
+<a href="/customers" style="text-decoration:none"><button class="btn light">👥 Customers</button></a>
+</div>
+
+<div class="cards">
+<div class="card"><small>TOTAL CUSTOMERS</small><b id="c">{{ total_customers or 0 }}</b><span id="c2">{{ active_customers or 0 }} Active now</span></div>
+<div class="card"><small>TOTAL REVENUE</small><b id="rev">KSH {{ total_revenue or 0 }}</b><span id="revToday">Today: KSH {{ today_revenue or 0 }}</span></div>
+<div class="card"><small>● ONLINE NOW</small><b id="online">{{ online_now or 0 }}</b><span style="color:#16a34a">● Live - Active vouchers</span></div>
+<div class="card"><small>TOTAL ROUTERS</small><b id="routers">{{ total_routers or 0 }}</b><span>MikroTik Hotspots<br><span style="color:#dc2626" id="pending">{{ pending_invoices or 0 }} Pending Invoices</span></span></div>
+</div>
+
+<div class="box"><h3>Revenue - Last 7 Days • Live</h3><br>
+<div id="chartBox" style="font-size:14px;color:#334155">
+{% if chart_labels %}
+  {% for i in range(chart_labels|length) %}
+    {{ chart_labels[i] }}: <b>KSH {{ chart_data[i] }}</b> &nbsp; | &nbsp;
+  {% endfor %}
+{% else %}
+  No revenue data yet
+{% endif %}
+</div>
+<svg viewBox="0 0 600 140" width="100%" style="margin-top:10px"><polyline id="chartLine" points="20,100 110,100 200,100 290,100 380,100 470,100 560,100" stroke="#16a34a" stroke-width="3" fill="none"/><text x="10" y="130">Mon Tue Wed Thu Fri Sat Sun</text></svg></div>
+
+<div class="box"><h3>🔴 Live Activity - Real Client Payments</h3><br><div id="activity">Loading payments...</div></div>
+
+<div class="box"><h3>Recent Transactions</h3><br>
+<table id="txnTable"><tr><th>Customer</th><th>Amount</th><th>Description</th><th>Status</th></tr>
+{% for t in recent_transactions %}
+<tr><td>{{ t.customer_name or '-' }}</td><td>KSH {{ t.amount }}</td><td>{{ t.description }}</td><td><span class="badge g">{{ t.status }}</span></td></tr>
+{% else %}
+<tr><td colspan="4" style="color:#64748b">No transactions yet</td></tr>
+{% endfor %}
+</table></div>
+</div>
+
 <script>
-const chartLabels = {{ chart_labels | default([], true) | tojson | safe }};
-const chartData = {{ chart_data | default([], true) | tojson | safe }};
-const ctx = document.getElementById('revChart');
-let myChart = null;
-if(ctx && chartData.length > 0){
-  myChart = new Chart(ctx, {type:'line', data:{labels: chartLabels, datasets:[{label:'Revenue', data: chartData, borderColor:'#00E676', backgroundColor:'rgba(0,230,118,0.15)', fill:true, tension:0.4, borderWidth:2}]}, options:{plugins:{legend:{display:false}}, scales:{y:{grid:{color:'#1E2E26'}, ticks:{color:'#8A9A92'}}, x:{grid:{display:false}, ticks:{color:'#8A9A92'}}}}});
+function filterTable(){
+  let q = document.getElementById('searchBox').value.toLowerCase();
+  document.querySelectorAll('#activity table tr').forEach((r,i)=>{
+    if(i==0) return;
+    r.style.display = r.innerText.toLowerCase().includes(q) ? '' : 'none';
+  });
 }
-let lastPending = {{ pending_payments or 0 }};
-let lastToday = {{ today_revenue or 0 }};
-function updateLive(){
-  fetch('/api/live-stats').then(r=>r.json()).then(d=>{
-    document.getElementById('todayRevenue').textContent = 'KSH ' + d.today_revenue;
-    document.getElementById('todayRevenue2').textContent = 'KSH ' + d.today_revenue;
-    document.getElementById('totalRevenue').textContent = 'KSH ' + d.total_revenue;
-    document.getElementById('totalCustomers').textContent = d.total_customers;
-    document.getElementById('totalCustomers2').textContent = d.total_customers;
-    document.getElementById('activeCustomers').textContent = d.active_customers;
-    document.getElementById('onlineNow').textContent = d.online_now;
-    document.getElementById('onlineNow2').textContent = d.online_now;
-    document.getElementById('pendingCount').textContent = d.pending_payments;
-    document.getElementById('pendingCount2').textContent = d.pending_payments;
-    document.getElementById('pendingInvoices').textContent = d.pending_invoices;
-    document.getElementById('routerStatus').textContent = d.router_status;
-    document.getElementById('lastUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString();
-    document.getElementById('liveClock').textContent = new Date().toLocaleTimeString();
-    if(d.pending_payments !== lastPending || d.today_revenue !== lastToday){
-      console.log('NEW REAL ACTIVITY!', d);
-      document.getElementById('todayRevenue').style.color = '#00E676';
-      setTimeout(()=>{ location.reload(); }, 1500);
-      lastPending = d.pending_payments;
-      lastToday = d.today_revenue;
-    }
-    if(d.recent && d.recent.length > 0){
-      let html = '';
-      d.recent.forEach(r=>{
-        html += '<div class="live-item"><span>'+(r.phone||'Hotspot')+' • '+(r.plan||'')+'</span><b>KSH '+r.amount+' • '+r.status+'</b></div>';
+async function loadStats(){
+  try{
+    let r = await fetch('/api/admin-stats?t='+Date.now());
+    let d = await r.json();
+    if(!d.ok) return;
+    document.getElementById('c').innerText = d.total_customers;
+    document.getElementById('rev').innerText = 'KSH '+d.total_revenue;
+    document.getElementById('revToday').innerText = 'Today: KSH '+d.today_revenue;
+    document.getElementById('online').innerText = d.online_now;
+    document.getElementById('routers').innerText = d.total_routers;
+    document.getElementById('pending').innerText = d.pending_invoices+' Pending Invoices';
+    document.getElementById('approveBtn').innerText = '💰 Approve Payments ('+d.pending+')';
+    if(!d.payments || d.payments.length==0){
+      document.getElementById('activity').innerHTML='<p style="color:#64748b">No payments yet. When M-Pesa comes, it will show here automatically.</p>';
+    } else {
+      let html = '<table><tr><th>Phone</th><th>Plan</th><th>Amount</th><th>Status</th><th>Username</th><th>Date</th></tr>';
+      d.payments.forEach(p=>{
+        html += `<tr><td>${p.phone||'-'}</td><td>${p.plan||'-'}</td><td>KSH ${p.amount||0}</td><td><span class="badge ${p.status=='PAID'?'g':'y'}">${p.status}</span></td><td>${p.username||'-'} / ${p.password||'-'}</td><td>${(p.created_at||'').slice(0,16)}</td></tr>`;
       });
-      document.getElementById('liveFeed').innerHTML = html;
+      html += '</table>';
+      document.getElementById('activity').innerHTML = html;
     }
-  }).catch(e=>console.log('Live polling waiting for app.py...', e));
+  }catch(e){ console.log(e); }
 }
-setInterval(updateLive, 10000);
-updateLive();
+loadStats();
+setInterval(loadStats, 15000);
 </script>
-</body>
-</html>
+</body></html>
