@@ -37,9 +37,17 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
 .points{text-align:center;line-height:1.5}
 .points b{color:#00e676;font-size:20px}
 .tv{position:fixed;right:14px;bottom:22px;width:auto;z-index:99;background:#ff1744;color:#fff;font-weight:700;padding:14px 22px;border-radius:30px;margin:0}
-#payBox{display:none}
 .resultBox{display:none;background:#fff;color:#000;border-radius:8px;padding:14px;margin:10px auto;width:92%;text-align:center}
 .resultBox b{font-size:18px;color:#00a651}
+/* ===== NEW: POPUP MODAL ===== */
+.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);z-index:999;justify-content:center;align-items:center;padding:15px}
+.modal-overlay.show{display:flex}
+.modal-box{background:linear-gradient(135deg,#004d25,#00280f);border:2px solid #00ff6a;border-radius:14px;padding:20px 14px;width:100%;max-width:420px;position:relative;text-align:center;box-shadow:0 10px 40px rgba(0,255,106,0.3)}
+.modal-box h2{font-size:22px;margin-bottom:6px;color:#fff}
+.modal-box p{font-size:14px;color:#ccc}
+.close-btn{position:absolute;top:8px;right:12px;background:none;border:none;color:#fff;font-size:26px;font-weight:bold;width:auto;margin:0;padding:0;cursor:pointer}
+.modal-box input{width:100%;margin:12px 0}
+.modal-box button{width:100%;margin:8px 0}
 </style>
 </head>
 <body>
@@ -56,13 +64,19 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
 <div class="packages2" id="packagesBottom"></div>
 <p id="pkgStatus" class="center" style="color:#ffcc00;font-size:13px">Loading packages from DB...</p>
 
-<div class="box" id="payBox">
-  <h2 id="selected"></h2>
-  <input id="phone" type="tel" placeholder="Enter phone number e.g. 0725661226">
-  <button class="activate" onclick="payNow()">PAY NOW</button>
-  <button class="testpay" onclick="testPay()">🧪 TEST PAY (Sandbox - Fake Customer)</button>
-  <p id="payStatus" class="center" style="color:#ffcc00"></p>
-  <div id="payResult" class="resultBox"></div>
+<!-- ===== NEW: POPUP FOR PAYMENT - SAME PAGE ===== -->
+<div id="payModal" class="modal-overlay" onclick="if(event.target==this) closePayPopup()">
+  <div class="modal-box">
+    <button class="close-btn" onclick="closePayPopup()">✕</button>
+    <h2 id="selected">Select Package</h2>
+    <p>Enter your M-PESA number to pay</p>
+    <input id="phone" type="tel" placeholder="Enter phone number e.g. 0725661226">
+    <button class="activate" onclick="payNow()">PAY NOW</button>
+    <button class="testpay" onclick="testPay()">🧪 TEST PAY (Sandbox)</button>
+    <p id="payStatus" class="center" style="color:#ffcc00"></p>
+    <div id="payResult" class="resultBox"></div>
+    <p style="font-size:12px;margin-top:8px">After payment, copy Username + Password and LOGIN below.</p>
+  </div>
 </div>
 
 <div class="box">
@@ -97,7 +111,7 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
   <div class="row"><span>Plan:</span><span id="dbPlan">-</span></div>
   <div class="row"><span>Expires:</span><span id="dbExpires">-</span></div>
   <div class="row"><span>Time Left:</span><span id="dbTimeLeft">-</span></div>
-  <div class="row"><span>data:</span><span id="dbData">-</span></div>
+  <div class="row"><span>data:[STRIPPED] id="dbData">-</span></div>
 </div>
 
 <div class="box">
@@ -114,9 +128,14 @@ function buy(p,pr,el){
   pkg=p;price=pr;
   document.querySelectorAll('.pkg').forEach(x=>x.classList.remove('active'));
   if(el) el.classList.add('active');
-  document.getElementById('payBox').style.display='block';
   document.getElementById('selected').innerText=p+' - KSH:'+pr+'/-';
-  document.getElementById('payBox').scrollIntoView({behavior:'smooth'});
+  document.getElementById('payStatus').innerText='';
+  document.getElementById('payResult').style.display='none';
+  document.getElementById('payModal').classList.add('show');
+  setTimeout(()=>document.getElementById('phone').focus(),100);
+}
+function closePayPopup(){
+  document.getElementById('payModal').classList.remove('show');
 }
 function renderPackages(list){
   let top=document.getElementById('packagesTop');
@@ -139,7 +158,7 @@ async function loadPackages(){
     let res=await fetch('/api/packages?t='+Date.now(),{cache:'no-store'});
     if(!res.ok) throw new Error('API '+res.status);
     let data=await res.json();
-    let list=Array.isArray(data)?data:(data.packages||data.items||[]);
+    let list=Array.isArray(data)?data:[STRIPPED]
     if(!list || list.length===0) throw new Error('DB returned empty');
     document.getElementById('pkgStatus').innerText='Live from DB ✓';
     renderPackages(list);
@@ -149,8 +168,6 @@ async function loadPackages(){
     document.getElementById('packagesBottom').innerHTML='';
   }
 }
-
-// ===== REAL PAY - STK PUSH VIA DB =====
 async function payNow(){
   let ph=document.getElementById('phone').value.trim();
   if(!pkg || !price) return alert('First tap a package');
@@ -184,8 +201,6 @@ async function payNow(){
     document.getElementById('payStatus').innerText='Error: '+e.message;
   }
 }
-
-// ===== NEW: SANDBOX TEST PAY - FAKE CUSTOMER INSTANT AUTO-APPROVE =====
 async function testPay(){
   let ph=document.getElementById('phone').value.trim();
   if(!pkg || !price) return alert('First tap a package');
@@ -209,8 +224,6 @@ async function testPay(){
     document.getElementById('payStatus').innerText='Error: '+e.message;
   }
 }
-
-// ===== REAL VOUCHER - CHECKS DB, MARKS USED, NO FAKE =====
 async function activateVoucher(){
   let code=document.getElementById('voucher').value.trim().toUpperCase();
   if(!code) return alert('Enter voucher code');
@@ -233,8 +246,6 @@ async function activateVoucher(){
     document.getElementById('voucherStatus').innerText='Error: '+e.message;
   }
 }
-
-// ===== REAL RECONNECT - CHECKS PAYMENTS TABLE =====
 async function reconnect(){
   let ph=document.getElementById('mpesaCode').value.trim();
   let amt=document.getElementById('reconnectAmount').value.trim();
@@ -258,14 +269,12 @@ async function reconnect(){
     document.getElementById('reconnectStatus').innerText='Error: '+e.message;
   }
 }
-
 function doLogin(){
   let u=document.getElementById('loginUser').value.trim();
   let p=document.getElementById('loginPass').value.trim();
   if(!u || !p) return alert('Enter username and password from payment/voucher');
   alert('Use these on WiFi login page:\nUsername: '+u+'\nPassword: '+p+'\n\nIf WiFi login page did not pop up, turn WiFi off/on and reconnect to SIGNALMAX WIFI.');
 }
-
 loadPackages();
 setInterval(loadPackages,30000);
 fetch('/api/account-status?t='+Date.now()).then(r=>r.json()).then(d=>{
