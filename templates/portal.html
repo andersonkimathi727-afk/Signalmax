@@ -37,9 +37,9 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
 .tv{position:fixed;right:14px;bottom:22px;width:auto;z-index:99;background:#ff1744;color:#fff;font-weight:700;padding:14px 22px;border-radius:30px;margin:0}
 .resultBox{display:none;background:#fff;color:#000;border-radius:8px;padding:14px;margin:10px auto;width:92%;text-align:center}
 .resultBox b{font-size:18px;color:#00a651}
-.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);z-index:999;justify-content:center;align-items:center;padding:15px}
+.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:#000;z-index:999;justify-content:center;align-items:center;padding:15px}
 .modal-overlay.show{display:flex}
-.modal-box{background:linear-gradient(135deg,#004d25,#00280f);border:2px solid #00ff6a;border-radius:14px;padding:20px 14px;width:100%;max-width:420px;position:relative;text-align:center;box-shadow:0 10px 40px rgba(0,255,106,0.3)}
+.modal-box{background:#000;border:2px solid #00ff6a;border-radius:14px;padding:20px 14px;width:100%;max-width:420px;position:relative;text-align:center;box-shadow:0 10px 40px rgba(0,255,106,0.3)}
 .modal-box h2{font-size:22px;margin-bottom:6px;color:#fff}
 .modal-box p{font-size:14px;color:#ccc}
 .close-btn{position:absolute;top:8px;right:12px;background:none;border:none;color:#fff;font-size:26px;font-weight:bold;width:auto;margin:0;padding:0;cursor:pointer}
@@ -50,19 +50,15 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
 </style>
 </head>
 <body>
-
 <div class="logo"><h1>SIGNALMAX WIFI</h1><p>Fast • Reliable • Affordable</p></div>
-
 <div class="box">
   <h2>How To Purchase:-.</h2>
   <p>1.Tap on your preffered package.<br>2.Enter your phone number<br>3.Click "PAY NOW"<br>4.Enter your m-pesa pin, wait for 30sec for mpesa authentication.</p>
   <p class="center" style="margin-top:10px">(CUSTOMER CARE CONTACT<br><a href="tel:0725661226">0725661226</a>)</p>
 </div>
-
 <div class="packages" id="packagesTop"></div>
 <div class="packages2" id="packagesBottom"></div>
 <p id="pkgStatus" class="center" style="color:#ffcc00;font-size:13px">Loading packages from DB...</p>
-
 <div id="payModal" class="modal-overlay" onclick="if(event.target==this) closePayPopup()">
   <div class="modal-box">
     <button class="close-btn" onclick="closePayPopup()">✕</button>
@@ -74,7 +70,6 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
     <div id="payResult" class="pay-result"></div>
   </div>
 </div>
-
 <div class="box">
   <p class="center">Voucher recharge<br>(Enter voucher code you bought from admin e.g. AB12CD34)</p>
   <input id="voucher" placeholder="Enter voucher code">
@@ -82,7 +77,6 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
   <p id="voucherStatus" class="center" style="color:#ffcc00"></p>
   <div id="voucherResult" class="resultBox"></div>
 </div>
-
 <div class="box">
   <div class="logo" style="background:transparent;border:none"><h1>SIGNALMAX WIFI</h1></div>
   <p class="center">(Enter your username plus password to login to WiFi.)</p>
@@ -91,143 +85,31 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
   <button class="login" onclick="doLogin()">LOGIN</button>
   <p class="center" style="font-size:12px;color:#ccc;margin-top:6px">After payment/voucher, use the username/password given to you above.</p>
 </div>
-
 <div class="box">
   <h2 style="text-align:left">Account Status</h2>
   <div class="row"><span>Name:</span><span id="dbName">-</span></div>
   <div class="row"><span>Plan:</span><span id="dbPlan">-</span></div>
   <div class="row"><span>Expires:</span><span id="dbExpires">-</span></div>
   <div class="row"><span>Time Left:</span><span id="dbTimeLeft">-</span></div>
-  <div class="row"><span>Data:</span><span id="dbData">-</span></div>
+  <div class="row"><span>data:[STRIPPED] id="dbData">-</span></div>
 </div>
-
 <div class="box">
   <h2 style="text-align:left">Points</h2>
   <p class="points">Your Balance: <b id="dbPoints">0</b><br>Worth: KES <span id="dbWorth">0.00</span><br><span style="color:#ffb300">Min 100 points needed</span></p>
 </div>
-
 <div class="box center" style="font-size:12px;color:#ddd">SIGNALMAX WIFI © 2026 | Customer Care: 0725661226</div>
 <button class="tv" onclick="alert('Pay for a TV')">📺 Pay for a TV</button>
-
 <script>
 let pkg='',price=0;
-function buy(p,pr,el){
-  pkg=p;price=pr;
-  document.querySelectorAll('.pkg').forEach(x=>x.classList.remove('active'));
-  if(el) el.classList.add('active');
-  document.getElementById('selected').innerText=p+' - KSH:'+pr+'/-';
-  document.getElementById('payStatus').innerText='';
-  document.getElementById('payResult').style.display='none';
-  document.getElementById('payModal').classList.add('show');
-  setTimeout(()=>document.getElementById('phone').focus(),100);
-}
-function closePayPopup(){
-  document.getElementById('payModal').classList.remove('show');
-}
-function renderPackages(list){
-  let top=document.getElementById('packagesTop');
-  let bottom=document.getElementById('packagesBottom');
-  top.innerHTML=''; bottom.innerHTML='';
-  list.forEach((item,i)=>{
-    let name=item.name||item.package||item.title||item.plan;
-    let pr=item.price||item.amount||item.cost||item.ksh;
-    let speed=item.speed||item.mbps||item.speed_text||'MAX 7mbps';
-    if(!isNaN(speed)) speed='MAX '+speed+'mbps';
-    let div=document.createElement('div');
-    div.className='pkg';
-    div.innerHTML=`<b>${name}</b><span>KSH:${pr}/-</span>${String(speed).replace('MAX ','MAX<br>')}`;
-    div.onclick=()=>buy(name,pr,div);
-    if(i<4) top.appendChild(div); else bottom.appendChild(div);
-  });
-}
-async function loadPackages(){
-  try{
-    let res=await fetch('/api/packages?t='+Date.now(),{cache:'no-store'});
-    if(!res.ok) throw new Error('API '+res.status);
-    let data=await res.json();
-    let list=Array.isArray(data)?data:(data.packages||data.data||[]);
-    if(!list || list.length===0) throw new Error('DB returned empty');
-    document.getElementById('pkgStatus').innerText='Live from DB ✓';
-    renderPackages(list);
-  }catch(e){
-    document.getElementById('pkgStatus').innerText='DB ERROR: '+e.message;
-    document.getElementById('packagesTop').innerHTML='';
-    document.getElementById('packagesBottom').innerHTML='';
-  }
-}
-async function payNow(){
-  let ph=document.getElementById('phone').value.trim();
-  if(!pkg || !price) return alert('First tap a package');
-  if(ph.length<10) return alert('Enter correct phone number');
-  document.getElementById('payStatus').innerText='Sending STK Push to '+ph+' for '+pkg+' KSH '+price+'... Check your phone and enter PIN';
-  document.getElementById('payResult').style.display='none';
-  try{
-    let res=await fetch('/api/pay',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:ph, amount:price, plan:pkg})});
-    let data=await res.json();
-    if(!data.ok){
-      document.getElementById('payStatus').innerText='❌ '+data.message;
-      return;
-    }
-    document.getElementById('payStatus').innerText='✅ '+data.message+' - Waiting for payment confirmation...';
-    for(let i=0;i<12;i++){
-      await new Promise(r=>setTimeout(r,5000));
-      let check=await fetch('/api/check?phone='+encodeURIComponent(ph)+'&amount='+price).then(r=>r.json());
-      if(check.status==='PAID'){
-        document.getElementById('payStatus').innerText='✅ PAID! Use these to login:';
-        let box=document.getElementById('payResult');
-        box.style.display='block';
-        box.innerHTML=`<b>Username: ${check.username}</b><br><b>Password: ${check.password}</b><br>Plan: ${check.plan}<br>Expires: ${check.expires}<br><br>Copy them and LOGIN below.`;
-        document.getElementById('loginUser').value=check.username;
-        document.getElementById('loginPass').value=check.password;
-        return;
-      }
-      document.getElementById('payStatus').innerText='⏳ Waiting for M-Pesa confirmation... '+(i+1)+'/12';
-    }
-    document.getElementById('payStatus').innerText='Still PENDING. If you paid, wait 30 seconds or call 0725661226.';
-  }catch(e){
-    document.getElementById('payStatus').innerText='Error: '+e.message;
-  }
-}
-async function activateVoucher(){
-  let code=document.getElementById('voucher').value.trim().toUpperCase();
-  if(!code) return alert('Enter voucher code');
-  document.getElementById('voucherStatus').innerText='Checking voucher in DB...';
-  document.getElementById('voucherResult').style.display='none';
-  try{
-    let res=await fetch('/api/voucher',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:code})});
-    let data=await res.json();
-    if(!data.ok){
-      document.getElementById('voucherStatus').innerText='❌ '+data.message;
-      return;
-    }
-    document.getElementById('voucherStatus').innerText='✅ '+data.message;
-    let box=document.getElementById('voucherResult');
-    box.style.display='block';
-    box.innerHTML=`<b>${data.message}</b><br><br>Copy Username & Password and LOGIN below.`;
-    let m=data.message.match(/Username:\s*(\S+).*Password:\s*(\S+)/i);
-    if(m){ document.getElementById('loginUser').value=m[1]; document.getElementById('loginPass').value=m[2]; }
-  }catch(e){
-    document.getElementById('voucherStatus').innerText='Error: '+e.message;
-  }
-}
-function doLogin(){
-  let u=document.getElementById('loginUser').value.trim();
-  let p=document.getElementById('loginPass').value.trim();
-  if(!u || !p) return alert('Enter username and password from payment/voucher');
-  alert('Use these on WiFi login page:\nUsername: '+u+'\nPassword: '+p+'\n\nIf WiFi login page did not pop up, turn WiFi off/on and reconnect to SIGNALMAX WIFI.');
-}
-loadPackages();
-setInterval(loadPackages,30000);
-fetch('/api/account-status?t='+Date.now()).then(r=>r.json()).then(d=>{
-  let u=d.user||d.account||d;
-  document.getElementById('dbName').innerText=u.name||d.name||'-';
-  document.getElementById('dbPlan').innerText=u.plan||d.plan||'-';
-  document.getElementById('dbExpires').innerText=u.expires||d.expires||'-';
-  document.getElementById('dbTimeLeft').innerText=u.timeLeft||d.timeLeft||'-';
-  document.getElementById('dbData').innerText=u.data||d.data||'-';
-  document.getElementById('dbPoints').innerText=d.points??u.points??0;
-  document.getElementById('dbWorth').innerText=d.worth??u.worth??'0.00';
-}).catch(()=>{});
+function buy(p,pr,el){pkg=p;price=pr;document.querySelectorAll('.pkg').forEach(x=>x.classList.remove('active'));if(el)el.classList.add('active');document.getElementById('selected').innerText=p+' - KSH:'+pr+'/-';document.getElementById('payStatus').innerText='';document.getElementById('payResult').style.display='none';document.getElementById('payModal').classList.add('show');setTimeout(()=>document.getElementById('phone').focus(),100);}
+function closePayPopup(){document.getElementById('payModal').classList.remove('show');}
+function renderPackages(list){let top=document.getElementById('packagesTop');let bottom=document.getElementById('packagesBottom');top.innerHTML='';bottom.innerHTML='';list.forEach((item,i)=>{let name=item.name||item.package||item.title||item.plan;let pr=item.price||item.amount||item.cost||item.ksh;let speed=item.speed||item.mbps||item.speed_text||'MAX 7mbps';if(!isNaN(speed))speed='MAX '+speed+'mbps';let div=document.createElement('div');div.className='pkg';div.innerHTML=`<b>${name}</b><span>KSH:${pr}/-</span>${String(speed).replace('MAX ','MAX<br>')}`;div.onclick=()=>buy(name,pr,div);if(i<4)top.appendChild(div);else bottom.appendChild(div);});}
+async function loadPackages(){try{let res=await fetch('/api/packages?t='+Date.now(),{cache:'no-store'});if(!res.ok)throw new Error('API '+res.status);let data=await res.json();let list=Array.isArray(data)?data:[STRIPPED]if(!list||list.length===0)throw new Error('DB returned empty');document.getElementById('pkgStatus').innerText='Live from DB ✓';renderPackages(list);}catch(e){document.getElementById('pkgStatus').innerText='DB ERROR: '+e.message;document.getElementById('packagesTop').innerHTML='';document.getElementById('packagesBottom').innerHTML='';}}
+async function payNow(){let ph=document.getElementById('phone').value.trim();if(!pkg||!price)return alert('First tap a package');if(ph.length<10)return alert('Enter correct phone number');document.getElementById('payStatus').innerText='Sending STK Push to '+ph+' for '+pkg+' KSH '+price+'... Check your phone and enter PIN';document.getElementById('payResult').style.display='none';try{let res=await fetch('/api/pay',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:ph,amount:price,plan:pkg})});let data=await res.json();if(!data.ok){document.getElementById('payStatus').innerText='❌ '+data.message;return;}document.getElementById('payStatus').innerText='✅ '+data.message+' - Waiting for payment confirmation...';for(let i=0;i<12;i++){await new Promise(r=>setTimeout(r,5000));let check=await fetch('/api/check?phone='+encodeURIComponent(ph)+'&amount='+price).then(r=>r.json());if(check.status==='PAID'){document.getElementById('payStatus').innerText='✅ PAID! Use these to login:';let box=document.getElementById('payResult');box.style.display='block';box.innerHTML=`<b>Username: ${check.username}</b><br><b>Password: ${check.password}</b><br>Plan: ${check.plan}<br>Expires: ${check.expires}<br><br>Copy them and LOGIN below.`;document.getElementById('loginUser').value=check.username;document.getElementById('loginPass').value=check.password;return;}document.getElementById('payStatus').innerText='⏳ Waiting for M-Pesa confirmation... '+(i+1)+'/12';}document.getElementById('payStatus').innerText='Still PENDING. If you paid, wait 30 seconds or call 0725661226.';}catch(e){document.getElementById('payStatus').innerText='Error: '+e.message;}}
+async function activateVoucher(){let code=document.getElementById('voucher').value.trim().toUpperCase();if(!code)return alert('Enter voucher code');document.getElementById('voucherStatus').innerText='Checking voucher in DB...';document.getElementById('voucherResult').style.display='none';try{let res=await fetch('/api/voucher',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:code})});let data=await res.json();if(!data.ok){document.getElementById('voucherStatus').innerText='❌ '+data.message;return;}document.getElementById('voucherStatus').innerText='✅ '+data.message;let box=document.getElementById('voucherResult');box.style.display='block';box.innerHTML=`<b>${data.message}</b><br><br>Copy Username & Password and LOGIN below.`;let m=data.message.match(/Username:\s*(\S+).*Password:\s*(\S+)/i);if(m){document.getElementById('loginUser').value=m[1];document.getElementById('loginPass').value=m[2];}}catch(e){document.getElementById('voucherStatus').innerText='Error: '+e.message;}}
+function doLogin(){let u=document.getElementById('loginUser').value.trim();let p=document.getElementById('loginPass').value.trim();if(!u||!p)return alert('Enter username and password from payment/voucher');alert('Use these on WiFi login page:\nUsername: '+u+'\nPassword: '+p+'\n\nIf WiFi login page did not pop up, turn WiFi off/on and reconnect to SIGNALMAX WIFI.');}
+loadPackages();setInterval(loadPackages,30000);
+fetch('/api/account-status?t='+Date.now()).then(r=>r.json()).then(d=>{let u=d.user||d.account||d;document.getElementById('dbName').innerText=u.name||d.name||'-';document.getElementById('dbPlan').innerText=u.plan||d.plan||'-';document.getElementById('dbExpires').innerText=u.expires||d.expires||'-';document.getElementById('dbTimeLeft').innerText=u.timeLeft||d.timeLeft||'-';document.getElementById('dbData').innerText=u.data||d.data||'-';document.getElementById('dbPoints').innerText=d.points??u.points??0;document.getElementById('dbWorth').innerText=d.worth??u.worth??'0.00';}).catch(()=>{});
 </script>
 </body>
 </html>
