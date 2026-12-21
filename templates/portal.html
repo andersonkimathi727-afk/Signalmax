@@ -29,7 +29,6 @@ a{color:#fff}
 .packages2 .pkg:nth-child(3){border-color:#e53935}
 input{width:92%;display:block;margin:14px auto;padding:12px;border:1px solid #555;border-radius:4px;font-size:16px;outline:none;background:#fff;color:#000}
 button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-radius:4px;font-size:16px;cursor:pointer;color:#fff}
-.reconnect{background:linear-gradient(90deg,#ff2d00,#ff9100,#c6ff00);color:#000;font-weight:bold}
 .activate{background:#00c853;font-weight:bold}
 .login{background:linear-gradient(90deg,#29b6f6,#00b0ff);font-weight:700;letter-spacing:2px}
 .row{display:flex;justify-content:space-between;padding:6px 2px;color:#fff;font-size:15px}
@@ -38,7 +37,6 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
 .tv{position:fixed;right:14px;bottom:22px;width:auto;z-index:99;background:#ff1744;color:#fff;font-weight:700;padding:14px 22px;border-radius:30px;margin:0}
 .resultBox{display:none;background:#fff;color:#000;border-radius:8px;padding:14px;margin:10px auto;width:92%;text-align:center}
 .resultBox b{font-size:18px;color:#00a651}
-/* POPUP - HIDDEN UNTIL YOU TAP A PACKAGE */
 .modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);z-index:999;justify-content:center;align-items:center;padding:15px}
 .modal-overlay.show{display:flex}
 .modal-box{background:linear-gradient(135deg,#004d25,#00280f);border:2px solid #00ff6a;border-radius:14px;padding:20px 14px;width:100%;max-width:420px;position:relative;text-align:center;box-shadow:0 10px 40px rgba(0,255,106,0.3)}
@@ -65,7 +63,6 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
 <div class="packages2" id="packagesBottom"></div>
 <p id="pkgStatus" class="center" style="color:#ffcc00;font-size:13px">Loading packages from DB...</p>
 
-<!-- POPUP ONLY - NOT ON PORTAL PAGE -->
 <div id="payModal" class="modal-overlay" onclick="if(event.target==this) closePayPopup()">
   <div class="modal-box">
     <button class="close-btn" onclick="closePayPopup()">✕</button>
@@ -76,15 +73,6 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
     <p id="payStatus" class="center" style="color:#ffcc00"></p>
     <div id="payResult" class="pay-result"></div>
   </div>
-</div>
-
-<div class="box">
-  <p class="center">Reconnect account<br>(Enter phone number you paid with to get back your username/password)</p>
-  <input id="mpesaCode" placeholder="Enter phone number you paid with e.g. 0725661226">
-  <input id="reconnectAmount" type="number" placeholder="Amount you paid e.g. 40">
-  <button class="reconnect" onclick="reconnect()">Reconnect</button>
-  <p id="reconnectStatus" class="center" style="color:#ffcc00"></p>
-  <div id="reconnectResult" class="resultBox"></div>
 </div>
 
 <div class="box">
@@ -110,7 +98,7 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
   <div class="row"><span>Plan:</span><span id="dbPlan">-</span></div>
   <div class="row"><span>Expires:</span><span id="dbExpires">-</span></div>
   <div class="row"><span>Time Left:</span><span id="dbTimeLeft">-</span></div>
-  <div class="row"><span>data:[STRIPPED] id="dbData">-</span></div>
+  <div class="row"><span>Data:</span><span id="dbData">-</span></div>
 </div>
 
 <div class="box">
@@ -157,7 +145,7 @@ async function loadPackages(){
     let res=await fetch('/api/packages?t='+Date.now(),{cache:'no-store'});
     if(!res.ok) throw new Error('API '+res.status);
     let data=await res.json();
-    let list=Array.isArray(data)?data:[STRIPPED]
+    let list=Array.isArray(data)?data:(data.packages||data.data||[]);
     if(!list || list.length===0) throw new Error('DB returned empty');
     document.getElementById('pkgStatus').innerText='Live from DB ✓';
     renderPackages(list);
@@ -193,9 +181,9 @@ async function payNow(){
         document.getElementById('loginPass').value=check.password;
         return;
       }
-      document.getElementById('payStatus').innerText='⏳ Waiting for M-Pesa confirmation... '+(i+1)+'/12 - If you already paid, use Reconnect below.';
+      document.getElementById('payStatus').innerText='⏳ Waiting for M-Pesa confirmation... '+(i+1)+'/12';
     }
-    document.getElementById('payStatus').innerText='Still PENDING. If you paid, use Reconnect with your phone + amount to get your login.';
+    document.getElementById('payStatus').innerText='Still PENDING. If you paid, wait 30 seconds or call 0725661226.';
   }catch(e){
     document.getElementById('payStatus').innerText='Error: '+e.message;
   }
@@ -220,29 +208,6 @@ async function activateVoucher(){
     if(m){ document.getElementById('loginUser').value=m[1]; document.getElementById('loginPass').value=m[2]; }
   }catch(e){
     document.getElementById('voucherStatus').innerText='Error: '+e.message;
-  }
-}
-async function reconnect(){
-  let ph=document.getElementById('mpesaCode').value.trim();
-  let amt=document.getElementById('reconnectAmount').value.trim();
-  if(ph.length<10 || !amt) return alert('Enter phone you paid with + amount you paid');
-  document.getElementById('reconnectStatus').innerText='Checking DB for your payment...';
-  document.getElementById('reconnectResult').style.display='none';
-  try{
-    let res=await fetch('/api/check?phone='+encodeURIComponent(ph)+'&amount='+amt);
-    let data=await res.json();
-    if(data.status!=='PAID'){
-      document.getElementById('reconnectStatus').innerText='❌ No PAID payment found for '+ph+' KSH '+amt+'. If you just paid, wait 30 sec and try again, or call 0725661226.';
-      return;
-    }
-    document.getElementById('reconnectStatus').innerText='✅ Found! Here is your login:';
-    let box=document.getElementById('reconnectResult');
-    box.style.display='block';
-    box.innerHTML=`<b>Username: ${data.username}</b><br><b>Password: ${data.password}</b><br>Plan: ${data.plan}<br>Expires: ${data.expires}`;
-    document.getElementById('loginUser').value=data.username;
-    document.getElementById('loginPass').value=data.password;
-  }catch(e){
-    document.getElementById('reconnectStatus').innerText='Error: '+e.message;
   }
 }
 function doLogin(){
