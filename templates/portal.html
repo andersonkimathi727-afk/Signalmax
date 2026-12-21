@@ -208,5 +208,105 @@ document.getElementById('dbPoints').innerText=(d.points!==undefined?d.points:(u.
 document.getElementById('dbWorth').innerText=(d.worth!==undefined?d.worth:(u.worth||'0.00'));
 }).catch(()=>{});
 </script>
+
+<!-- SIGNALMAX AI HELPDESK -->
+<button id="aiBtn" onclick="toggleAI()" style="position:fixed;left:14px;bottom:22px;z-index:1000;width:auto;background:#00c853;color:#fff;font-weight:700;padding:14px 20px;border-radius:30px;margin:0;box-shadow:0 4px 20px rgba(0,255,106,.4)">💬 AI Help</button>
+<div id="aiBox" style="display:none;position:fixed;left:10px;right:10px;bottom:80px;z-index:1000;background:#000;border:2px solid #00ff6a;border-radius:14px;max-width:420px;margin:auto;overflow:hidden">
+<div style="background:#000;padding:12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #00ff6a">
+<b style="color:#00ff6a">SIGNALMAX AI Support</b>
+<button onclick="toggleAI()" style="width:auto;margin:0;padding:0;background:none;font-size:22px">✕</button>
+</div>
+<div id="aiMsgs" style="height:300px;overflow-y:auto;padding:12px;font-size:14px;line-height:1.5"></div>
+<div style="display:flex;gap:6px;padding:10px;background:#111">
+<input id="aiInput" placeholder="Write complaint... e.g. I paid but no internet" style="flex:1;width:auto;margin:0;padding:11px" onkeydown="if(event.key=='Enter')sendAI()">
+<button onclick="sendAI()" style="width:auto;margin:0;padding:11px 16px;background:#00c853;font-weight:bold">Send</button>
+</div>
+</div>
+<script>
+let aiPhone='';
+function toggleAI(){
+let b=document.getElementById('aiBox');
+b.style.display=(b.style.display=='none'?'block':'none');
+if(b.style.display=='block' && !document.getElementById('aiMsgs').innerHTML){
+aiSay("Hello 👋 Karibu SIGNALMAX WIFI. I am AI Support.<br><br>Niambie shida yako:<br>1. I paid but no internet<br>2. STK push not coming<br>3. Voucher not working<br>4. Internet slow<br>5. How to buy package<br><br>Andika hapa chini 👇");
+}
+}
+function aiSay(t){
+let m=document.getElementById('aiMsgs');
+m.innerHTML+='<div style="background:#062b16;border:1px solid #00ff6a;border-radius:10px;padding:9px;margin:7px 0">'+t+'</div>';
+m.scrollTop=m.scrollHeight;
+}
+function userSay(t){
+let m=document.getElementById('aiMsgs');
+m.innerHTML+='<div style="background:#fff;color:#000;border-radius:10px;padding:9px;margin:7px 0;text-align:right">'+t+'</div>';
+m.scrollTop=m.scrollHeight;
+}
+async function saveTicket(msg){
+try{
+await fetch('/api/helpdesk-ticket',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:aiPhone,message:msg})});
+}catch(e){}
+}
+async function sendAI(){
+let inp=document.getElementById('aiInput');
+let txt=inp.value.trim();
+if(!txt) return;
+userSay(txt);
+inp.value='';
+let t=txt.toLowerCase();
+let phoneMatch=txt.match(/0[17]\d{8}/);
+if(phoneMatch) aiPhone=phoneMatch[0];
+setTimeout(async ()=>{
+if(t.includes('paid')||t.includes('nimelipa')||t.includes('no internet')||t.includes('hakuna internet')||t.includes('not working')||t.includes('haifanyi')){
+if(!aiPhone){
+aiSay("Pole sana 🙏 Nitakusaidia.<br><br>Tuma <b>phone number uliyolipa nayo</b> na <b>amount</b>.<br>Example: 0725661226, 40");
+}else{
+aiSay("Asante. Nacheck payment ya <b>"+aiPhone+"</b> kwa system... ⏳");
+let amtMatch=txt.match(/\b(10|20|30|40|50|70|100|150|200|300|500|1000)\b/);
+if(amtMatch){
+try{
+let check=await fetch('/api/check?phone='+encodeURIComponent(aiPhone)+'&amount='+amtMatch[1]).then(r=>r.json());
+if(check.status==='PAID'){
+aiSay("✅ Nimepata payment yako!<br><br><b>Username: "+check.username+"</b><br><b>Password: "+check.password+"</b><br>Plan: "+check.plan+"<br>Expires: "+check.expires+"<br><br>Copy hizo, weka kwa LOGIN chini.");
+document.getElementById('loginUser').value=check.username;
+document.getElementById('loginPass').value=check.password;
+return;
+}
+}catch(e){}
+}
+aiSay("Sijaona payment bado. Hakikisha umeingiza PIN na umepata M-PESA message, subiri 30 seconds.<br><br>Tuma tena phone + amount, example: 0725661226, 40");
+saveTicket(txt);
+}
+}
+else if(t.includes('stk')||t.includes('push')||t.includes('pin')){
+aiSay("STK push shida?<br>1. Number iwe Safaricom sahihi<br>2. Balance iwe ya kutosha<br>3. Zima phone, washa tena<br>4. Tap package tena, PAY NOW<br><br>Bado haikuja? Tuma phone number yako.");
+saveTicket(txt);
+}
+else if(t.includes('voucher')||t.includes('code')){
+aiSay("Voucher haifanyi?<br>1. Andika CAPITAL letters, example AB12CD34<br>2. Hakuna space<br>3. Inatumika mara moja tu<br><br>Tuma code yako kama bado inakataa.");
+saveTicket(txt);
+}
+else if(t.includes('slow')||t.includes('polepole')||t.includes('speed')){
+aiSay("Pole internet slow 🙏<br>1. Sogea karibu na SIGNALMAX point<br>2. Zima WiFi, washa tena<br>3. Funga apps zinazodownload<br><br>Bado slow sana? Tuma phone number.");
+saveTicket(txt);
+}
+else if(t.includes('buy')||t.includes('nunua')||t.includes('package')||t.includes('price')||t.includes('bei')){
+aiSay("Kununua:<br>1. Tap package juu<br>2. Weka M-PESA number<br>3. PAY NOW<br>4. Ingiza PIN<br>5. Subiri 30 seconds, utapewa Username na Password<br>6. Weka kwa LOGIN chini");
+}
+else if(t.includes('expire')||t.includes('imeisha')){
+aiSay("Package imeisha? Nunua nyingine juu. Kama unafikiri haijaisha, tuma phone uliyolipa nayo.");
+}
+else if(t.includes('hello')||t.includes('hi')||t.includes('habari')||t.includes('sasa')){
+aiSay("Habari 👋 Shida ni gani? Paid but no internet, STK, voucher, au slow internet?");
+}
+else if(phoneMatch){
+aiSay("Asante, nimepokea <b>"+aiPhone+"</b>. Niambie amount na shida.<br>Example: I paid 40 but no internet");
+}
+else{
+aiSay("Nimekuelewa 🙏 Nimetuma complaint kwa admin.<br>Tuma phone number yako, au piga <b>0725661226</b>");
+saveTicket(txt);
+}
+},600);
+}
+</script>
 </body>
 </html>
