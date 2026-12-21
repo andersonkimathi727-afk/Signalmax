@@ -24,7 +24,7 @@ h1{font-size:26px;margin:4px 0 14px}
 .card p{font-size:11px;color:#777}
 .icon{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px}
 .o{background:#3a2a12;color:#ffa500}.b{background:#1a2a3a;color:#4da6ff}.g{background:#1a2e22;color:#2ecc71}.p{background:#2a1e35;color:#c07bff}
-input,select{width:100%;background:#2a2a2e;border:1px solid #3a3a3e;color:#fff;padding:12px;border-radius:12px;margin-bottom:10px;outline:none}
+input,select,textarea{width:100%;background:#2a2a2e;border:1px solid #3a3a3e;color:#fff;padding:12px;border-radius:12px;margin-bottom:10px;outline:none}
 .btn-orange{background:#ffa500;color:#000;border:0;padding:13px 18px;border-radius:12px;font-weight:800;cursor:pointer;width:100%}
 .btn-dark{background:#2a2a2e;color:#fff;border:0;padding:10px 14px;border-radius:12px;cursor:pointer}
 .row{background:#1b1b1d;border-radius:14px;padding:14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -33,10 +33,11 @@ input,select{width:100%;background:#2a2a2e;border:1px solid #3a3a3e;color:#fff;p
 .badge-green{background:#1a2e22;color:#2ecc71}.badge-red{background:#3a1a1a;color:#ff6b6b}.badge-grey{background:#2a2a2e;color:#aaa}
 .fab{position:fixed;right:18px;bottom:92px;width:56px;height:56px;border-radius:50%;background:#ffa500;color:#000;font-size:28px;border:0;cursor:pointer;z-index:10}
 .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#141415;border-top:1px solid #2a2a2e;display:flex;justify-content:space-around;padding:10px 0 14px;z-index:20}
-.bottom-nav a{text-align:center;font-size:11px;color:#888;display:flex;flex-direction:column;gap:4px;align-items:center}
+.bottom-nav a{text-align:center;font-size:10px;color:#888;display:flex;flex-direction:column;gap:4px;align-items:center;flex:1}
 .bottom-nav a.active{color:#ffa500}
 .section{background:#1b1b1d;border-radius:16px;padding:14px;margin-top:12px}
 .search{position:relative}.search input{padding-left:14px}
+table{width:100%;border-collapse:collapse}td,th{padding:10px;border-bottom:1px solid #333;text-align:left}
 </style></head>
 <body>
 <div class="topbar"><div class="logo">SIGNAL<span>MAX</span></div><div class="avatar">A</div></div>
@@ -44,8 +45,10 @@ input,select{width:100%;background:#2a2a2e;border:1px solid #3a3a3e;color:#fff;p
 <nav class="bottom-nav">
 <a href="/dashboard" class="{% if active=='dashboard' %}active{% endif %}">🏠<span>Dashboard</span></a>
 <a href="/customers" class="{% if active=='customers' %}active{% endif %}">👥<span>Customers</span></a>
-<a href="/transactions" class="{% if active=='payments' %}active{% endif %}">🧾<span>Transactions</span></a>
+<a href="/billing" class="{% if active=='billing' %}active{% endif %}">💰<span>Billing</span></a>
+<a href="/transactions" class="{% if active=='payments' %}active{% endif %}">🧾<span>Payments</span></a>
 <a href="/routers" class="{% if active=='routers' %}active{% endif %}">📡<span>Routers</span></a>
+<a href="/helpdesk" class="{% if active=='helpdesk' %}active{% endif %}">🛠️<span>Helpdesk</span></a>
 <a href="/settings" class="{% if active=='settings' %}active{% endif %}">⚙️<span>Settings</span></a>
 </nav>
 </body></html>
