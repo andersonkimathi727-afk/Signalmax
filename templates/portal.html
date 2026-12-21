@@ -209,11 +209,11 @@ document.getElementById('dbWorth').innerText=(d.worth!==undefined?d.worth:(u.wor
 }).catch(()=>{});
 </script>
 
-<!-- SIGNALMAX AI HELPDESK -->
-<button id="aiBtn" onclick="toggleAI()" style="position:fixed;left:14px;bottom:22px;z-index:1000;width:auto;background:#00c853;color:#fff;font-weight:700;padding:14px 20px;border-radius:30px;margin:0;box-shadow:0 4px 20px rgba(0,255,106,.4)">💬 AI Help</button>
+<!-- SIGNALMAX CUSTOMER SUPPORT -->
+<button id="aiBtn" onclick="toggleAI()" style="position:fixed;left:14px;bottom:22px;z-index:1000;width:auto;background:#00c853;color:#fff;font-weight:700;padding:14px 20px;border-radius:30px;margin:0;box-shadow:0 4px 20px rgba(0,255,106,.4)">💬 Customer Support</button>
 <div id="aiBox" style="display:none;position:fixed;left:10px;right:10px;bottom:80px;z-index:1000;background:#000;border:2px solid #00ff6a;border-radius:14px;max-width:420px;margin:auto;overflow:hidden">
 <div style="background:#000;padding:12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #00ff6a">
-<b style="color:#00ff6a">SIGNALMAX AI Support</b>
+<b style="color:#00ff6a">SIGNALMAX Customer Support</b>
 <button onclick="toggleAI()" style="width:auto;margin:0;padding:0;background:none;font-size:22px">✕</button>
 </div>
 <div id="aiMsgs" style="height:300px;overflow-y:auto;padding:12px;font-size:14px;line-height:1.5"></div>
@@ -228,7 +228,7 @@ function toggleAI(){
 let b=document.getElementById('aiBox');
 b.style.display=(b.style.display=='none'?'block':'none');
 if(b.style.display=='block' && !document.getElementById('aiMsgs').innerHTML){
-aiSay("Hello 👋 Karibu SIGNALMAX WIFI. I am AI Support.<br><br>Niambie shida yako:<br>1. I paid but no internet<br>2. STK push not coming<br>3. Voucher not working<br>4. Internet slow<br>5. How to buy package<br><br>Andika hapa chini 👇");
+aiSay("Hello 👋 Karibu SIGNALMAX WIFI. I am Customer Support.<br><br>Niambie shida yako:<br>1. I paid but no internet<br>2. STK push not coming<br>3. Voucher not working<br>4. Internet slow<br>5. How to buy package<br><br>Andika hapa chini 👇");
 }
 }
 function aiSay(t){
