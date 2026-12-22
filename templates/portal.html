@@ -37,12 +37,12 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
 .tv{position:fixed;right:14px;bottom:22px;width:auto;z-index:99;background:#ff1744;color:#fff;font-weight:700;padding:14px 22px;border-radius:30px;margin:0}
 .resultBox{display:none;background:#fff;color:#000;border-radius:8px;padding:14px;margin:10px auto;width:92%;text-align:center}
 .resultBox b{font-size:18px;color:#00a651}
-.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:#000;z-index:999;justify-content:center;align-items:center;padding:15px}
+/* POPUP OVER PORTAL - NOT BLACK SCREEN */
+.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.35);z-index:999;justify-content:center;align-items:flex-start;padding:120px 15px 15px}
 .modal-overlay.show{display:flex}
-.modal-box{background:#000;border:2px solid #ffffff;border-radius:14px;padding:20px 14px;width:100%;max-width:420px;position:relative;text-align:center}
+.modal-box{background:#000;border:2px solid #ffffff;border-radius:14px;padding:20px 14px;width:100%;max-width:420px;position:relative;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,0.6)}
 .modal-box h2{font-size:22px;margin-bottom:6px;color:#fff}
 .modal-box p{font-size:14px;color:#ccc}
-.close-btn{position:absolute;top:8px;right:12px;background:none;border:none;color:#fff;font-size:26px;font-weight:bold;width:auto;margin:0;padding:0;cursor:pointer}
 .modal-box input{width:100%;margin:12px 0}
 .modal-box button{width:100%;margin:8px 0}
 /* SMALL PAY BUTTON - ONLY INSIDE POPUP */
@@ -63,7 +63,6 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
 <p id="pkgStatus" class="center" style="color:#ffcc00;font-size:13px">Loading packages from DB...</p>
 <div id="payModal" class="modal-overlay" onclick="if(event.target==this) closePayPopup()">
 <div class="modal-box">
-<button class="close-btn" onclick="closePayPopup()">✕</button>
 <h2 id="selected">Select Package</h2>
 <p>Enter your M-PESA number to pay</p>
 <input id="phone" type="tel" placeholder="Enter phone number e.g. 0725661226">
@@ -93,7 +92,7 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
 <div class="row"><span>Plan:</span><span id="dbPlan">-</span></div>
 <div class="row"><span>Expires:</span><span id="dbExpires">-</span></div>
 <div class="row"><span>Time Left:</span><span id="dbTimeLeft">-</span></div>
-<div class="row"><span>Data:</span><span id="dbData">-</span></div>
+<div class="row"><span>data:[STRIPPED] id="dbData">-</span></div>
 </div>
 <div class="box">
 <h2 style="text-align:left">Points</h2>
