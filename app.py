@@ -7,10 +7,26 @@ import base64
 import requests
 import threading
 from pathlib import Path
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from flask import Flask, render_template, request, redirect, url_for, session, flash, g, jsonify
 from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
 from collections import defaultdict
+
+# ===== KENYA TIME - ALL TIMES IN EAT =====
+EAT = timezone(timedelta(hours=3))
+def now_ke():
+    return datetime.now(EAT).replace(tzinfo=None)
+def fmt_ke(s):
+    if not s: return '-'
+    try:
+        dt = datetime.fromisoformat(str(s).replace('Z',''))
+        return dt.strftime('%d %b %Y, %I:%M %p') + ' EAT'
+    except:
+        try:
+            dt = datetime.strptime(str(s), '%Y-%m-%d %H:%M')
+            return dt.strftime('%d %b %Y, %I:%M %p') + ' EAT'
+        except:
+            return str(s)
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'signalmax-nalmax-2026-keep-this-same-dont-change-every-time')
@@ -72,7 +88,7 @@ def init_db():
     db.execute('CREATE TABLE IF NOT EXISTS tickets (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT DEFAULT "", phone TEXT DEFAULT "", issue TEXT NOT NULL, status TEXT DEFAULT "Open", created_at TEXT NOT NULL)')
     db.commit()
     if db.execute('SELECT COUNT(*) FROM packages').fetchone()[0] == 0:
-        now = datetime.now().isoformat(timespec='seconds')
+        now = now_ke().isoformat(timespec='seconds')
         packs = [('1hour','MAX 7mbps',5,'1 Hour'),('2hours','MAX 7mbps',10,'2 Hours'),('4hours','MAX 7mbps',20,'4 Hours'),('12hours','MAX 7mbps',30,'12 Hours'),('24hours','MAX 10mbps',40,'24 Hours'),('Weekly','MAX 10mbps',300,'Weekly'),('Monthly','MAX 10mbps',900,'Monthly')]
         for n,s,p,d in packs: db.execute('INSERT INTO packages (name,speed,price,description,status,created_at) VALUES (?,?,?,?,?,?)', (n,s,p,d,'Active',now))
         db.commit()
@@ -96,11 +112,11 @@ def auto_approve_payment(payment_id):
     db = get_db(); row = db.execute("SELECT * FROM payments WHERE id=?", (payment_id,)).fetchone()
     if not row or row['status'] == 'PAID': return None
     username, password = make_user_pass(row['phone']); hrs = {'1hour':1,'2hours':2,'4hours':4,'12hours':12,'24hours':24,'Weekly':24*7,'Monthly':24*30}.get(row['plan'], 24)
-    expires = (datetime.now() + timedelta(hours=hrs)).strftime('%Y-%m-%d %H:%M'); create_mikrotik_user(username, password, row['plan'])
+    expires = (now_ke() + timedelta(hours=hrs)).strftime('%Y-%m-%d %H:%M'); create_mikrotik_user(username, password, row['plan'])
     db.execute("UPDATE payments SET status='PAID', username=?, password=?, expires=? WHERE id=?", (username, password, expires, payment_id))
-    db.execute("INSERT INTO transactions (customer_id,amount,reference,description,status,created_at) VALUES (NULL,?,?,?,'Completed',?)", (row['amount'], f"TILL {row['phone']}", f"SIGNALMAX {row['plan']} - {username}", datetime.now().isoformat(timespec='seconds')))
+    db.execute("INSERT INTO transactions (customer_id,amount,reference,description,status,created_at) VALUES (NULL,?,?,?,'Completed',?)", (row['amount'], f"TILL {row['phone']}", f"SIGNALMAX {row['plan']} - {username}", now_ke().isoformat(timespec='seconds')))
     exists = db.execute("SELECT id FROM customers WHERE phone=?", (row['phone'],)).fetchone()
-    if not exists: db.execute("INSERT INTO customers (name,phone,package,status,expiry,created_at) VALUES (?,?,?,?,?,?)", (row['phone'], row['phone'], row['plan'], 'Active', expires, datetime.now().isoformat(timespec='seconds')))
+    if not exists: db.execute("INSERT INTO customers (name,phone,package,status,expiry,created_at) VALUES (?,?,?,?,?,?)", (row['phone'], row['phone'], row['plan'], 'Active', expires, now_ke().isoformat(timespec='seconds')))
     else: db.execute("UPDATE customers SET package=?, status='Active', expiry=? WHERE id=?", (row['plan'], expires, exists['id']))
     db.commit(); print(f"[AUTO] PAID {row['phone']} KSH {row['amount']} {row['plan']} -> {username}"); return (username, password, expires)
 
@@ -110,11 +126,9 @@ def delayed_auto_approve(payment_id, delay=10):
         with app.app_context(): print(f"[AUTO TIMER] {auto_approve_payment(payment_id)}")
     threading.Thread(target=run, daemon=True).start()
 
-# ===== FIXED: REAL GRAPH - CALCULATED IN PYTHON (KENYA TIME) NOT SQLITE UTC =====
 def get_dashboard_real_data():
-    db = get_db(); now = datetime.now()
+    db = get_db(); now = now_ke()
     labels, data = [], []
-    # Sum transactions in Python so date matches Kenya time
     sums = defaultdict(float)
     for r in db.execute("SELECT amount, created_at FROM transactions WHERE status='Completed'").fetchall():
         try:
@@ -143,7 +157,7 @@ def daraja_token():
 def send_stk_push(phone, amount, plan):
     if phone.startswith('0'): phone='254'+phone[1:]
     elif phone.startswith('+'): phone=phone[1:]
-    ts=datetime.now().strftime('%Y%m%d%H%M%S'); pwd=base64.b64encode(f"{DARAJA_SHORTCODE}{DARAJA_PASSKEY}{ts}".encode()).decode()
+    ts=now_ke().strftime('%Y%m%d%H%M%S'); pwd=base64.b64encode(f"{DARAJA_SHORTCODE}{DARAJA_PASSKEY}{ts}".encode()).decode()
     payload={"BusinessShortCode":DARAJA_SHORTCODE,"Password":pwd,"Timestamp":ts,"TransactionType":"CustomerPayBillOnline","Amount":int(amount),"PartyA":phone,"PartyB":DARAJA_SHORTCODE,"PhoneNumber":phone,"CallBackURL":DARAJA_CALLBACK_URL,"AccountReference":f"SIGNALMAX-{plan}","TransactionDesc":"WIFI PAYMENT"}
     r=requests.post(f"{DARAJA_BASE_URL}/mpesa/stkpush/v1/processrequest",json=payload,headers={"Authorization":f"Bearer {daraja_token()}","Content-Type":"application/json"},timeout=20); print(r.text); return r.json()
 
@@ -168,14 +182,12 @@ def index(): return redirect(url_for('dashboard'))
 @login_required
 def dashboard():
     db=get_db(); labels,data,expiring,online,status=get_dashboard_real_data()
-    # FIXED today_revenue in Python too
-    today_str = datetime.now().date().isoformat()
+    today_str = now_ke().date().isoformat()
     today_rev = 0
     for r in db.execute("SELECT amount, created_at FROM transactions WHERE status='Completed'").fetchall():
         if str(r['created_at'])[:10]==today_str: today_rev += float(r['amount'] or 0)
     return render_template('dashboard.html',total_customers=db.execute('SELECT COUNT(*) FROM customers').fetchone()[0],active_customers=db.execute("SELECT COUNT(*) FROM customers WHERE status='Active'").fetchone()[0],total_routers=db.execute('SELECT COUNT(*) FROM routers').fetchone()[0],total_revenue=db.execute("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE status='Completed'").fetchone()[0],today_revenue=today_rev,pending_invoices=db.execute("SELECT COUNT(*) FROM invoices WHERE status='Unpaid'").fetchone()[0],recent_transactions=db.execute('SELECT transactions.*,customers.name AS customer_name FROM transactions LEFT JOIN customers ON transactions.customer_id=customers.id ORDER BY transactions.id DESC LIMIT 10').fetchall(),pending_payments=db.execute("SELECT COUNT(*) FROM payments WHERE status='PENDING'").fetchone()[0],chart_labels=labels,chart_data=data,expiring_customers=expiring,online_now=online,router_status=status)
 
-# ===== NEW: LIVE GRAPH API - FOR AUTO REFRESH =====
 @app.route('/api/revenue-chart')
 @login_required
 def revenue_chart():
@@ -186,7 +198,7 @@ def revenue_chart():
 @login_required
 def live_stats():
     db=get_db(); labels,data,_,online,status=get_dashboard_real_data()
-    today_str = datetime.now().date().isoformat()
+    today_str = now_ke().date().isoformat()
     today_rev = 0
     for r in db.execute("SELECT amount, created_at FROM transactions WHERE status='Completed'").fetchall():
         if str(r['created_at'])[:10]==today_str: today_rev += float(r['amount'] or 0)
@@ -196,7 +208,7 @@ def live_stats():
 @login_required
 def admin_stats():
     db=get_db(); _,_,_,online,_=get_dashboard_real_data()
-    today_str = datetime.now().date().isoformat()
+    today_str = now_ke().date().isoformat()
     today_rev = 0
     for r in db.execute("SELECT amount, created_at FROM transactions WHERE status='Completed'").fetchall():
         if str(r['created_at'])[:10]==today_str: today_rev += float(r['amount'] or 0)
@@ -221,7 +233,7 @@ def customers():
 def add_customer():
     if request.method=='POST':
         if not request.form.get('name','').strip(): flash('Name required','danger'); return redirect(url_for('add_customer'))
-        db=get_db(); db.execute('INSERT INTO customers (name,phone,email,location,package,status,expiry,created_at) VALUES (?,?,?,?,?,?,?,?)',(request.form.get('name',''),request.form.get('phone',''),request.form.get('email',''),request.form.get('location',''),request.form.get('package',''),'Active',request.form.get('expiry',''),datetime.now().isoformat(timespec='seconds'))); db.commit(); flash('Customer added.','success'); return redirect(url_for('customers'))
+        db=get_db(); db.execute('INSERT INTO customers (name,phone,email,location,package,status,expiry,created_at) VALUES (?,?,?,?,?,?,?,?)',(request.form.get('name',''),request.form.get('phone',''),request.form.get('email',''),request.form.get('location',''),request.form.get('package',''),'Active',request.form.get('expiry',''),now_ke().isoformat(timespec='seconds'))); db.commit(); flash('Customer added.','success'); return redirect(url_for('customers'))
     return render_template('add_customer.html')
 
 @app.route('/customers/delete/<int:cid>',methods=['POST'])
@@ -236,7 +248,7 @@ def routers(): return render_template('routers.html',routers=get_db().execute('S
 @login_required
 def add_router():
     if request.method=='POST':
-        db=get_db(); db.execute('INSERT INTO routers (name,host,username,status,created_at) VALUES (?,?,?,?,?)',(request.form.get('name',''),request.form.get('host',''),request.form.get('username',''),'Saved',datetime.now().isoformat(timespec='seconds'))); db.commit(); flash('Router saved.','success'); return redirect(url_for('routers'))
+        db=get_db(); db.execute('INSERT INTO routers (name,host,username,status,created_at) VALUES (?,?,?,?,?)',(request.form.get('name',''),request.form.get('host',''),request.form.get('username',''),'Saved',now_ke().isoformat(timespec='seconds'))); db.commit(); flash('Router saved.','success'); return redirect(url_for('routers'))
     return render_template('add_router.html')
 
 @app.route('/packages')
@@ -247,13 +259,13 @@ def packages(): return render_template('packages.html',packages=get_db().execute
 @login_required
 def add_package():
     if request.method=='POST':
-        db=get_db(); db.execute('INSERT INTO packages (name,speed,price,description,status,created_at) VALUES (?,?,?,?,?,?)',(request.form.get('name',''),request.form.get('speed',''),float(request.form.get('price',0) or 0),request.form.get('description',''),'Active',datetime.now().isoformat(timespec='seconds'))); db.commit(); flash('Package added.','success'); return redirect(url_for('packages'))
+        db=get_db(); db.execute('INSERT INTO packages (name,speed,price,description,status,created_at) VALUES (?,?,?,?,?,?)',(request.form.get('name',''),request.form.get('speed',''),float(request.form.get('price',0) or 0),request.form.get('description',''),'Active',now_ke().isoformat(timespec='seconds'))); db.commit(); flash('Package added.','success'); return redirect(url_for('packages'))
     return render_template('add_package.html')
 
 @app.route('/packages/new',methods=['POST'])
 @login_required
 def create_package():
-    db=get_db(); db.execute('INSERT INTO packages (name,speed,price,description,status,created_at) VALUES (?,?,?,?,?,?)',(request.form.get('name',''),request.form.get('speed',''),float(request.form.get('price',0) or 0),request.form.get('description',''),'Active',datetime.now().isoformat(timespec='seconds'))); db.commit(); return redirect(url_for('packages'))
+    db=get_db(); db.execute('INSERT INTO packages (name,speed,price,description,status,created_at) VALUES (?,?,?,?,?,?)',(request.form.get('name',''),request.form.get('speed',''),float(request.form.get('price',0) or 0),request.form.get('description',''),'Active',now_ke().isoformat(timespec='seconds'))); db.commit(); return redirect(url_for('packages'))
 
 @app.route('/packages/<int:package_id>/edit',methods=['POST'])
 @login_required
@@ -275,7 +287,7 @@ def transactions(): return render_template('transactions.html',transactions=get_
 @login_required
 def add_transaction():
     if request.method=='POST':
-        db=get_db(); db.execute('INSERT INTO transactions (customer_id,amount,reference,description,status,created_at) VALUES (?,?,?,?,?,?)',(request.form.get('customer_id') or None,float(request.form.get('amount',0) or 0),request.form.get('reference',''),request.form.get('description',''),'Pending',datetime.now().isoformat(timespec='seconds'))); db.commit(); return redirect(url_for('transactions'))
+        db=get_db(); db.execute('INSERT INTO transactions (customer_id,amount,reference,description,status,created_at) VALUES (?,?,?,?,?,?)',(request.form.get('customer_id') or None,float(request.form.get('amount',0) or 0),request.form.get('reference',''),request.form.get('description',''),'Pending',now_ke().isoformat(timespec='seconds'))); db.commit(); return redirect(url_for('transactions'))
     return render_template('add_transaction.html',customers=get_db().execute('SELECT id,name FROM customers ORDER BY name').fetchall())
 
 @app.route('/invoices')
@@ -286,7 +298,7 @@ def invoices(): return render_template('invoices.html',invoices=get_db().execute
 @login_required
 def add_invoice():
     if request.method=='POST':
-        db=get_db(); db.execute('INSERT INTO invoices (customer_id,amount,due_date,status,created_at) VALUES (?,?,?,?,?)',(int(request.form.get('customer_id')),float(request.form.get('amount',0) or 0),request.form.get('due_date',''),'Unpaid',datetime.now().isoformat(timespec='seconds'))); db.commit(); return redirect(url_for('invoices'))
+        db=get_db(); db.execute('INSERT INTO invoices (customer_id,amount,due_date,status,created_at) VALUES (?,?,?,?,?)',(int(request.form.get('customer_id')),float(request.form.get('amount',0) or 0),request.form.get('due_date',''),'Unpaid',now_ke().isoformat(timespec='seconds'))); db.commit(); return redirect(url_for('invoices'))
     return render_template('add_invoice.html',customers=get_db().execute('SELECT id,name FROM customers ORDER BY name').fetchall())
 
 @app.route('/portal')
@@ -296,7 +308,7 @@ def portal(): return render_template('portal.html',mpesa_number=MPESA_NUMBER,pac
 def api_pay():
     data=request.get_json(force=True,silent=True) or {}; phone=str(data.get('phone','')).strip(); amount=float(data.get('amount',0) or 0); plan=str(data.get('plan',''))
     if len(phone)<10 or amount<=0: return jsonify({"ok":False,"message":"Invalid phone/amount"}),400
-    db=get_db(); cur=db.execute("INSERT INTO payments (phone,amount,plan,status,created_at) VALUES (?,?,?,'PENDING',?)",(phone,amount,plan,datetime.now().isoformat(timespec='seconds'))); pid=cur.lastrowid; db.commit()
+    db=get_db(); cur=db.execute("INSERT INTO payments (phone,amount,plan,status,created_at) VALUES (?,?,?,'PENDING',?)",(phone,amount,plan,now_ke().isoformat(timespec='seconds'))); pid=cur.lastrowid; db.commit()
     if AUTO_APPROVE: delayed_auto_approve(pid,10); return jsonify({"ok":True,"message":"Payment received! Auto-approving in 10 seconds","payment_id":pid,"auto":True})
     try:
         resp=send_stk_push(phone,amount,plan); return jsonify({"ok":resp.get('ResponseCode')=='0',"message":"STK Sent","payment_id":pid})
@@ -327,7 +339,7 @@ def api_check():
 def simulate_payment():
     data=request.get_json(force=True,silent=True) or {}; phone=str(data.get('phone','')).strip()
     if len(phone)<10: return jsonify({"ok":False,"message":"Enter phone"}),400
-    db=get_db(); cur=db.execute("INSERT INTO payments (phone,amount,plan,status,created_at) VALUES (?,?,?,'PENDING',?)",(phone,float(data.get('amount',5) or 5),str(data.get('plan','1hour')),datetime.now().isoformat(timespec='seconds'))); pid=cur.lastrowid; db.commit()
+    db=get_db(); cur=db.execute("INSERT INTO payments (phone,amount,plan,status,created_at) VALUES (?,?,?,'PENDING',?)",(phone,float(data.get('amount',5) or 5),str(data.get('plan','1hour')),now_ke().isoformat(timespec='seconds'))); pid=cur.lastrowid; db.commit()
     u,p,exp=auto_approve_payment(pid); return jsonify({"ok":True,"status":"PAID","username":u,"password":p,"expires":exp,"plan":data.get('plan','1hour'),"hotspot_url":MIKROTIK_HOTSPOT_URL})
 
 @app.route('/api/voucher',methods=['POST'])
@@ -342,9 +354,11 @@ def api_voucher():
 @login_required
 def admin_payments():
     rows=get_db().execute('SELECT * FROM payments ORDER BY id DESC LIMIT 100').fetchall()
-    html="""<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{background:#0a0a0a;color:white;font-family:Arial;padding:15px}.card{background:#1e1e1e;padding:15px;margin:12px 0;border-radius:12px}.btn{background:#00ff88;color:black;padding:13px;display:block;text-align:center;border-radius:8px;font-weight:bold;text-decoration:none}a{color:#00ff88}</style></head><body><h2>💰 Approve Payments</h2><a href="/dashboard">← Dashboard</a>"""
+    html="""<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{background:#0a0a0a;color:white;font-family:Arial;padding:15px}.card{background:#1e1e1e;padding:15px;margin:12px 0;border-radius:12px}.btn{background:#00ff88;color:black;padding:13px;display:block;text-align:center;border-radius:8px;font-weight:bold;text-decoration:none}a{color:#00ff88}small{color:#aaa}</style></head><body><h2>💰 Approve Payments</h2><a href="/dashboard">← Dashboard</a>"""
     for p in rows:
-        html+=f"<div class='card'><b>{p['phone']}</b><br>KES {p['amount']} - {p['plan']}<br>Status: {p['status']}<br>Username: {p['username']}<br>Password: {p['password']}<br>Expires: {p['expires']}<br><small>{p['created_at']}</small><br><br>"
+        paid = fmt_ke(p['created_at'])
+        exp = fmt_ke(p['expires']) if p['expires'] else '-'
+        html+=f"<div class='card'><b>{p['phone']}</b><br>KES {p['amount']} - {p['plan']}<br>Status: {p['status']}<br>Username: {p['username']}<br>Password: {p['password']}<br>🕒 Paid: {paid}<br>⏰ Expires: {exp}<br>"
         html+=f"<a class='btn' href='/admin/quick-approve/{p['id']}'>✅ APPROVE</a></div>" if p['status']!='PAID' else "<b>✅ PAID</b></div>"
     return html+"</body></html>"
 
@@ -352,14 +366,14 @@ def admin_payments():
 @login_required
 def quick_approve(pid):
     r=auto_approve_payment(pid)
-    return f"<h1>✅ APPROVED!</h1><h2>Username: {r[0]}<br>Password: {r[1]}<br>Expires: {r[2]}</h2><a href='/admin/payments'>Back</a>" if r else "<h1>Already approved</h1><a href='/admin/payments'>Back</a>"
+    return f"<h1>✅ APPROVED!</h1><h2>Username: {r[0]}<br>Password: {r[1]}<br>Expires: {fmt_ke(r[2])}</h2><a href='/admin/payments'>Back</a>" if r else "<h1>Already approved</h1><a href='/admin/payments'>Back</a>"
 
 @app.route('/admin/vouchers',methods=['GET','POST'])
 @login_required
 def admin_vouchers():
     db=get_db()
     if request.method=='POST':
-        for _ in range(int(request.form.get('count',10) or 10)): db.execute("INSERT INTO vouchers (code,plan,price,created_at) VALUES (?,?,?,?)",(''.join(random.choices(string.ascii_uppercase+string.digits,k=8)),request.form.get('plan','1hour'),float(request.form.get('price',0) or 0),datetime.now().isoformat(timespec='seconds')))
+        for _ in range(int(request.form.get('count',10) or 10)): db.execute("INSERT INTO vouchers (code,plan,price,created_at) VALUES (?,?,?,?)",(''.join(random.choices(string.ascii_uppercase+string.digits,k=8)),request.form.get('plan','1hour'),float(request.form.get('price',0) or 0),now_ke().isoformat(timespec='seconds')))
         db.commit(); flash('Vouchers created','success'); return redirect(url_for('admin_vouchers'))
     return render_template('admin_vouchers.html',vouchers=db.execute('SELECT * FROM vouchers ORDER BY id DESC LIMIT 200').fetchall())
 
@@ -367,7 +381,11 @@ def admin_vouchers():
 @login_required
 def billing():
     db=get_db()
-    return render_template('billing.html',packages=db.execute('SELECT * FROM packages ORDER BY price ASC').fetchall(),invoices=db.execute('SELECT invoices.*,customers.name AS customer_name FROM invoices LEFT JOIN customers ON invoices.customer_id=customers.id ORDER BY invoices.id DESC LIMIT 20').fetchall(),payments=db.execute('SELECT * FROM payments ORDER BY id DESC LIMIT 20').fetchall(),total_revenue=db.execute("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE status='Completed'").fetchone()[0],today_revenue=db.execute("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE status='Completed' AND date(created_at)=date('now')").fetchone()[0],unpaid=db.execute("SELECT COALESCE(SUM(amount),0) FROM invoices WHERE status='Unpaid'").fetchone()[0])
+    today_str = now_ke().date().isoformat()
+    today_rev = 0
+    for r in db.execute("SELECT amount, created_at FROM transactions WHERE status='Completed'").fetchall():
+        if str(r['created_at'])[:10]==today_str: today_rev += float(r['amount'] or 0)
+    return render_template('billing.html',packages=db.execute('SELECT * FROM packages ORDER BY price ASC').fetchall(),invoices=db.execute('SELECT invoices.*,customers.name AS customer_name FROM invoices LEFT JOIN customers ON invoices.customer_id=customers.id ORDER BY invoices.id DESC LIMIT 20').fetchall(),payments=db.execute('SELECT * FROM payments ORDER BY id DESC LIMIT 20').fetchall(),total_revenue=db.execute("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE status='Completed'").fetchone()[0],today_revenue=today_rev,unpaid=db.execute("SELECT COALESCE(SUM(amount),0) FROM invoices WHERE status='Unpaid'").fetchone()[0])
 
 @app.route('/nas')
 @login_required
@@ -381,7 +399,7 @@ def helpdesk():
     db=get_db()
     if request.method=='POST':
         if request.form.get('issue','').strip():
-            db.execute('INSERT INTO tickets (name,phone,issue,status,created_at) VALUES (?,?,?,?,?)',(request.form.get('name',''),request.form.get('phone',''),request.form.get('issue',''),'Open',datetime.now().isoformat(timespec='seconds'))); db.commit(); flash('Ticket created','success')
+            db.execute('INSERT INTO tickets (name,phone,issue,status,created_at) VALUES (?,?,?,?,?)',(request.form.get('name',''),request.form.get('phone',''),request.form.get('issue',''),'Open',now_ke().isoformat(timespec='seconds'))); db.commit(); flash('Ticket created','success')
         return redirect(url_for('helpdesk'))
     return render_template('helpdesk.html',tickets=db.execute('SELECT * FROM tickets ORDER BY id DESC').fetchall())
 
