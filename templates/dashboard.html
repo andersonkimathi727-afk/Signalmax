@@ -32,8 +32,7 @@ body{background:#eef2f7;display:flex}
 .grid{display:grid;grid-template-columns:1.6fr 1fr;gap:14px}
 .box{background:#fff;padding:18px;border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,.05)}
 .box h3{font-size:15px}.box small{color:#64748b;font-size:12px}
-.chart{height:150px;background:linear-gradient(180deg,#dbeafe,#eff6ff);border-radius:10px;margin-top:12px;position:relative;overflow:hidden}
-.chart-line{position:absolute;left:0;right:0;top:55%;height:2px;background:#3b82f6}
+.chartWrap{height:180px;margin-top:12px;position:relative}
 .live-item{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #f1f5f9;font-size:13px}
 .dot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
 table{width:100%;border-collapse:collapse;margin-top:10px}th,td{padding:10px;text-align:left;border-bottom:1px solid #f1f5f9;font-size:13px}th{color:#64748b;font-size:12px}
@@ -83,10 +82,10 @@ table{width:100%;border-collapse:collapse;margin-top:10px}th,td{padding:10px;tex
 </div>
 
 <div class="grid">
-<div class="box"><div style="display:flex;justify-content:space-between"><div><h3>Revenue Overview</h3><small>Last 7 days</small></div><span style="background:#f1f5f9;padding:6px 10px;border-radius:8px;font-size:12px">📅 Last 7 days ▾</span></div>
-<div style="text-align:center;font-size:12px;color:#64748b;margin-top:8px">← Revenue (KSH) - <span id="chartTotal">0</span></div>
-<div class="chart"><div class="chart-line" id="chartLine"></div><div style="position:absolute;bottom:6px;left:0;right:0;display:flex;justify-content:space-around;font-size:11px;color:#64748b"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div></div>
-<div style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-top:6px"><span>40K</span><span>30K</span><span>20K</span><span>10K</span><span>0</span></div>
+<div class="box"><div style="display:flex;justify-content:space-between"><div><h3>Revenue Overview</h3><small>Last 7 days - Live from payments</small></div><span style="background:#f1f5f9;padding:6px 10px;border-radius:8px;font-size:12px">📅 Last 7 days ▾</span></div>
+<div style="text-align:center;font-size:12px;color:#64748b;margin-top:8px">← Revenue (KSH) - 7 Days Total: <b style="color:#16a34a" id="chartTotal">0</b></div>
+<div class="chartWrap"><canvas id="revenueChart"></canvas></div>
+<div style="display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin-top:6px"><span id="chartMax">Max: 0</span><span id="chartToday">Today: 0</span><span>Auto-updates every 30s</span></div>
 </div>
 
 <div class="box"><div style="display:flex;justify-content:space-between"><h3>Live Activity <span style="color:#16a34a;font-size:11px">● Real-time</span></h3><a href="/admin/payments" style="font-size:12px;color:#0284c7;text-decoration:none">View All</a></div>
@@ -109,7 +108,47 @@ table{width:100%;border-collapse:collapse;margin-top:10px}th,td{padding:10px;tex
 </table></div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
+let revChart = null;
+async function loadChart(){
+  try{
+    let r = await fetch('/api/revenue-chart?t='+Date.now());
+    let d = await r.json();
+    let labels = d.labels || ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    let values = d.values || d.data || [0,0,0,0,0,0,0];
+    let total = values.reduce((a,b)=>a+Number(b||0),0);
+    let todayVal = values[values.length-1] || 0;
+    let maxVal = Math.max(...values, 0);
+    document.getElementById('chartTotal').innerText = 'KSH ' + total.toLocaleString();
+    document.getElementById('chartMax').innerText = 'Max Day: KSH ' + maxVal.toLocaleString();
+    document.getElementById('chartToday').innerText = 'Today: KSH ' + Number(todayVal).toLocaleString();
+    if(revChart){
+      revChart.data.labels = labels;
+      revChart.data.datasets[0].data = values;
+      revChart.update();
+      return;
+    }
+    revChart = new Chart(document.getElementById('revenueChart'), {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: 'Revenue (KSH)',
+          data: values,
+          borderColor: '#0284c7',
+          backgroundColor: 'rgba(2,132,199,0.15)',
+          fill: true,
+          tension: 0.4,
+          pointRadius: 5,
+          pointBackgroundColor: '#16a34a',
+          borderWidth: 2.5
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: v => 'KSH ' + v } }, x: { grid: { display: false } } } }
+    });
+  }catch(e){ console.log('chart error', e); }
+}
 async function loadStats(){
   try{
     let r = await fetch('/api/admin-stats?t='+Date.now());
@@ -121,7 +160,6 @@ async function loadStats(){
     document.getElementById('online').innerText = d.online_now;
     document.getElementById('routers').innerText = d.total_routers;
     document.getElementById('approveBtn').innerText = '✅ Approve Payments ('+d.pending+')';
-    document.getElementById('chartTotal').innerText = d.total_revenue;
     if(d.payments && d.payments.length>0){
       let html='';
       d.payments.slice(0,3).forEach(p=>{
@@ -140,6 +178,8 @@ function filterTable(){
   let q=document.getElementById('searchBox').value.toLowerCase();
   document.querySelectorAll('#txnTable tr').forEach((r,i)=>{ if(i==0) return; r.style.display=r.innerText.toLowerCase().includes(q)?'':'none'; });
 }
-loadStats(); setInterval(loadStats,15000);
+loadChart(); loadStats();
+setInterval(loadChart,30000);
+setInterval(loadStats,15000);
 </script>
 </body></html>
