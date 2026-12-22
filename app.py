@@ -10,6 +10,7 @@ from pathlib import Path
 from datetime import datetime, timedelta
 from flask import Flask, render_template, request, redirect, url_for, session, flash, g, jsonify
 from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
+from collections import defaultdict
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'signalmax-nalmax-2026-keep-this-same-dont-change-every-time')
@@ -109,11 +110,20 @@ def delayed_auto_approve(payment_id, delay=10):
         with app.app_context(): print(f"[AUTO TIMER] {auto_approve_payment(payment_id)}")
     threading.Thread(target=run, daemon=True).start()
 
+# ===== FIXED: REAL GRAPH - CALCULATED IN PYTHON (KENYA TIME) NOT SQLITE UTC =====
 def get_dashboard_real_data():
-    db = get_db(); now = datetime.now(); labels, data = [], []
+    db = get_db(); now = datetime.now()
+    labels, data = [], []
+    # Sum transactions in Python so date matches Kenya time
+    sums = defaultdict(float)
+    for r in db.execute("SELECT amount, created_at FROM transactions WHERE status='Completed'").fetchall():
+        try:
+            d = str(r['created_at'])[:10]
+            sums[d] += float(r['amount'] or 0)
+        except: pass
     for i in range(6, -1, -1):
         day = (now - timedelta(days=i)).date(); labels.append(day.strftime('%a'))
-        data.append(float(db.execute("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE status='Completed' AND date(created_at)=?", (str(day),)).fetchone()[0] or 0))
+        data.append(float(sums.get(str(day), 0)))
     expiring, online_now = [], 0
     for r in db.execute("SELECT phone, plan, expires FROM payments WHERE status='PAID' AND expires != ''").fetchall():
         try:
@@ -158,19 +168,39 @@ def index(): return redirect(url_for('dashboard'))
 @login_required
 def dashboard():
     db=get_db(); labels,data,expiring,online,status=get_dashboard_real_data()
-    return render_template('dashboard.html',total_customers=db.execute('SELECT COUNT(*) FROM customers').fetchone()[0],active_customers=db.execute("SELECT COUNT(*) FROM customers WHERE status='Active'").fetchone()[0],total_routers=db.execute('SELECT COUNT(*) FROM routers').fetchone()[0],total_revenue=db.execute("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE status='Completed'").fetchone()[0],today_revenue=db.execute("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE status='Completed' AND date(created_at)=date('now')").fetchone()[0],pending_invoices=db.execute("SELECT COUNT(*) FROM invoices WHERE status='Unpaid'").fetchone()[0],recent_transactions=db.execute('SELECT transactions.*,customers.name AS customer_name FROM transactions LEFT JOIN customers ON transactions.customer_id=customers.id ORDER BY transactions.id DESC LIMIT 10').fetchall(),pending_payments=db.execute("SELECT COUNT(*) FROM payments WHERE status='PENDING'").fetchone()[0],chart_labels=labels,chart_data=data,expiring_customers=expiring,online_now=online,router_status=status)
+    # FIXED today_revenue in Python too
+    today_str = datetime.now().date().isoformat()
+    today_rev = 0
+    for r in db.execute("SELECT amount, created_at FROM transactions WHERE status='Completed'").fetchall():
+        if str(r['created_at'])[:10]==today_str: today_rev += float(r['amount'] or 0)
+    return render_template('dashboard.html',total_customers=db.execute('SELECT COUNT(*) FROM customers').fetchone()[0],active_customers=db.execute("SELECT COUNT(*) FROM customers WHERE status='Active'").fetchone()[0],total_routers=db.execute('SELECT COUNT(*) FROM routers').fetchone()[0],total_revenue=db.execute("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE status='Completed'").fetchone()[0],today_revenue=today_rev,pending_invoices=db.execute("SELECT COUNT(*) FROM invoices WHERE status='Unpaid'").fetchone()[0],recent_transactions=db.execute('SELECT transactions.*,customers.name AS customer_name FROM transactions LEFT JOIN customers ON transactions.customer_id=customers.id ORDER BY transactions.id DESC LIMIT 10').fetchall(),pending_payments=db.execute("SELECT COUNT(*) FROM payments WHERE status='PENDING'").fetchone()[0],chart_labels=labels,chart_data=data,expiring_customers=expiring,online_now=online,router_status=status)
+
+# ===== NEW: LIVE GRAPH API - FOR AUTO REFRESH =====
+@app.route('/api/revenue-chart')
+@login_required
+def revenue_chart():
+    labels, data, _, _, _ = get_dashboard_real_data()
+    return jsonify({"labels": labels, "values": data, "data": data})
 
 @app.route('/api/live-stats')
 @login_required
 def live_stats():
-    db=get_db(); _,_,_,online,status=get_dashboard_real_data()
-    return jsonify({'total_customers':db.execute('SELECT COUNT(*) FROM customers').fetchone()[0],'active_customers':db.execute("SELECT COUNT(*) FROM customers WHERE status='Active'").fetchone()[0],'total_revenue':float(db.execute("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE status='Completed'").fetchone()[0] or 0),'today_revenue':float(db.execute("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE status='Completed' AND date(created_at)=date('now')").fetchone()[0] or 0),'pending_payments':db.execute("SELECT COUNT(*) FROM payments WHERE status='PENDING'").fetchone()[0],'pending_invoices':db.execute("SELECT COUNT(*) FROM invoices WHERE status='Unpaid'").fetchone()[0],'online_now':online,'router_status':status,'recent':[dict(r) for r in db.execute("SELECT phone,amount,plan,status,created_at FROM payments ORDER BY id DESC LIMIT 5").fetchall()]})
+    db=get_db(); labels,data,_,online,status=get_dashboard_real_data()
+    today_str = datetime.now().date().isoformat()
+    today_rev = 0
+    for r in db.execute("SELECT amount, created_at FROM transactions WHERE status='Completed'").fetchall():
+        if str(r['created_at'])[:10]==today_str: today_rev += float(r['amount'] or 0)
+    return jsonify({'total_customers':db.execute('SELECT COUNT(*) FROM customers').fetchone()[0],'active_customers':db.execute("SELECT COUNT(*) FROM customers WHERE status='Active'").fetchone()[0],'total_revenue':float(db.execute("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE status='Completed'").fetchone()[0] or 0),'today_revenue':float(today_rev),'pending_payments':db.execute("SELECT COUNT(*) FROM payments WHERE status='PENDING'").fetchone()[0],'pending_invoices':db.execute("SELECT COUNT(*) FROM invoices WHERE status='Unpaid'").fetchone()[0],'online_now':online,'router_status':status,'chart_labels':labels,'chart_data':data,'recent':[dict(r) for r in db.execute("SELECT phone,amount,plan,status,created_at FROM payments ORDER BY id DESC LIMIT 5").fetchall()]})
 
 @app.route('/api/admin-stats')
 @login_required
 def admin_stats():
     db=get_db(); _,_,_,online,_=get_dashboard_real_data()
-    return jsonify({"ok":True,"total_customers":db.execute('SELECT COUNT(*) FROM customers').fetchone()[0],"total_revenue":float(db.execute("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE status='Completed'").fetchone()[0] or 0),"today_revenue":float(db.execute("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE status='Completed' AND date(created_at)=date('now')").fetchone()[0] or 0),"online_now":online,"total_routers":db.execute('SELECT COUNT(*) FROM routers').fetchone()[0],"pending":db.execute("SELECT COUNT(*) FROM payments WHERE status='PENDING'").fetchone()[0],"pending_invoices":db.execute("SELECT COUNT(*) FROM invoices WHERE status='Unpaid'").fetchone()[0],"payments":[dict(p) for p in db.execute("SELECT * FROM payments ORDER BY id DESC LIMIT 10").fetchall()]})
+    today_str = datetime.now().date().isoformat()
+    today_rev = 0
+    for r in db.execute("SELECT amount, created_at FROM transactions WHERE status='Completed'").fetchall():
+        if str(r['created_at'])[:10]==today_str: today_rev += float(r['amount'] or 0)
+    return jsonify({"ok":True,"total_customers":db.execute('SELECT COUNT(*) FROM customers').fetchone()[0],"total_revenue":float(db.execute("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE status='Completed'").fetchone()[0] or 0),"today_revenue":float(today_rev),"online_now":online,"total_routers":db.execute('SELECT COUNT(*) FROM routers').fetchone()[0],"pending":db.execute("SELECT COUNT(*) FROM payments WHERE status='PENDING'").fetchone()[0],"pending_invoices":db.execute("SELECT COUNT(*) FROM invoices WHERE status='Unpaid'").fetchone()[0],"payments":[dict(p) for p in db.execute("SELECT * FROM payments ORDER BY id DESC LIMIT 10").fetchall()]})
 
 @app.route('/api/admin-payments')
 @login_required
@@ -333,21 +363,18 @@ def admin_vouchers():
         db.commit(); flash('Vouchers created','success'); return redirect(url_for('admin_vouchers'))
     return render_template('admin_vouchers.html',vouchers=db.execute('SELECT * FROM vouchers ORDER BY id DESC LIMIT 200').fetchall())
 
-# ===== NEW BILLING =====
 @app.route('/billing')
 @login_required
 def billing():
     db=get_db()
     return render_template('billing.html',packages=db.execute('SELECT * FROM packages ORDER BY price ASC').fetchall(),invoices=db.execute('SELECT invoices.*,customers.name AS customer_name FROM invoices LEFT JOIN customers ON invoices.customer_id=customers.id ORDER BY invoices.id DESC LIMIT 20').fetchall(),payments=db.execute('SELECT * FROM payments ORDER BY id DESC LIMIT 20').fetchall(),total_revenue=db.execute("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE status='Completed'").fetchone()[0],today_revenue=db.execute("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE status='Completed' AND date(created_at)=date('now')").fetchone()[0],unpaid=db.execute("SELECT COALESCE(SUM(amount),0) FROM invoices WHERE status='Unpaid'").fetchone()[0])
 
-# ===== NEW NAS =====
 @app.route('/nas')
 @login_required
 def nas():
     _,_,_,online,status=get_dashboard_real_data()
     return render_template('routers.html',routers=get_db().execute('SELECT * FROM routers ORDER BY id DESC').fetchall(),router_status=status,online_now=online,mikrotik_host=MIKROTIK_HOST)
 
-# ===== NEW HELPDESK =====
 @app.route('/helpdesk',methods=['GET','POST'])
 @login_required
 def helpdesk():
