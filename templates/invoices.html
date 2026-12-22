@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html><head><title>Invoices</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
   body{
     font-family:Arial;
@@ -35,6 +36,7 @@
     border-right:none;
     padding:10px;
     color:#e8f0e8;
+    vertical-align:middle;
   }
   tr:last-child td{ border-bottom:none; }
   tr:hover td{ background: rgba(46, 125, 50, 0.12); }
@@ -54,19 +56,62 @@
     color:#e8f0e8;
   }
   a:hover{ opacity:0.9; }
-  .top-links{ display:flex; gap:10px; margin-bottom:16px; }
+  .top-links{ display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap; }
   .empty-row td{ color:#9db8a3; text-align:center; padding:20px; }
+  .badge{font-size:11px;padding:4px 10px;border-radius:20px;font-weight:bold;display:inline-block}
+  .badge-paid{background:#1a2e22;color:#2ecc71}
+  .badge-unpaid{background:#3a1a1a;color:#ff6b6b}
+  .actions{display:flex;gap:6px;flex-wrap:wrap}
+  .actions form{margin:0}
+  .btn{border:0;padding:8px 12px;border-radius:8px;font-weight:bold;font-size:12px;cursor:pointer}
+  .btn-paid{background:#2e7d32;color:#fff}
+  .btn-del{background:#c62828;color:#fff}
+  .btn-paid:hover,.btn-del:hover{opacity:0.9}
+  .flash{background:#1a2e22;border:1px solid #2ecc71;color:#e8f0e8;padding:10px 12px;border-radius:10px;margin-bottom:14px}
 </style>
 </head><body>
 <h2>Invoices</h2>
+
+{% with messages = get_flashed_messages() %}
+  {% if messages %}
+    {% for m in messages %}
+    <div class="flash">{{ m }}</div>
+    {% endfor %}
+  {% endif %}
+{% endwith %}
+
 <div class="top-links">
   <a href="/dashboard">Back to Dashboard</a>
   <a href="/invoices/add">+ New Invoice</a>
 </div>
-<table><tr><th>ID</th><th>Customer</th><th>Amount</th><th>Due Date</th><th>Status</th></tr>
+<table><tr><th>ID</th><th>Customer</th><th>Amount</th><th>Due Date</th><th>Status</th><th>Action</th></tr>
 {% for i in invoices %}
-<tr><td>{{ i.id }}</td><td>{{ i.customer_name }}</td><td style="color:#2ecc71;font-weight:bold">KSH {{ i.amount }}</td><td>{{ i.due_date }}</td><td>{{ i.status }}</td></tr>
+<tr>
+  <td>{{ i.id }}</td>
+  <td>{{ i.customer_name }}</td>
+  <td style="color:#2ecc71;font-weight:bold">KSH {{ i.amount }}</td>
+  <td>{{ i.due_date }}</td>
+  <td>
+    {% if i.status == 'Paid' %}
+      <span class="badge badge-paid">✅ Paid</span>
+    {% else %}
+      <span class="badge badge-unpaid">⏳ Unpaid</span>
+    {% endif %}
+  </td>
+  <td>
+    <div class="actions">
+      {% if i.status != 'Paid' %}
+      <form method="POST" action="/invoices/mark-paid/{{ i.id }}">
+        <button type="submit" class="btn btn-paid">✅ Mark Paid</button>
+      </form>
+      {% endif %}
+      <form method="POST" action="/invoices/delete/{{ i.id }}" onsubmit="return confirm('Delete invoice #{{ i.id }} for {{ i.customer_name }} - KSH {{ i.amount }}? This cannot be undone.');">
+        <button type="submit" class="btn btn-del">🗑️ Delete</button>
+      </form>
+    </div>
+  </td>
+</tr>
 {% else %}
-<tr class="empty-row"><td colspan="5">No invoices yet</td></tr>
+<tr class="empty-row"><td colspan="6">No invoices yet</td></tr>
 {% endfor %}
 </table></body></html>

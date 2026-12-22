@@ -51,6 +51,9 @@ DARAJA_PASSKEY = os.environ.get("DARAJA_PASSKEY", "")
 DARAJA_SHORTCODE = os.environ.get("DARAJA_SHORTCODE", "174379")
 DARAJA_CALLBACK_URL = os.environ.get("DARAJA_CALLBACK_URL", "https://signalmax.onrender.com/api/callback")
 DARAJA_BASE_URL = os.environ.get("DARAJA_BASE_URL", "https://sandbox.safaricom.co.ke")
+# NO MIKROTIK YET - Set to False, when you buy MikroTik set to True in Render Env
+HAS_MIKROTIK = os.environ.get("HAS_MIKROTIK", "false").lower() == "true"
+
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'login'
@@ -76,6 +79,12 @@ def close_db(e=None):
     db = g.pop('db', None)
     if db is not None: db.close()
 
+def has_table(name):
+    try:
+        return get_db().execute("SELECT name FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone() is not None
+    except:
+        return False
+
 def init_db():
     db = get_db()
     db.execute('CREATE TABLE IF NOT EXISTS customers (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, phone TEXT DEFAULT "", email TEXT DEFAULT "", location TEXT DEFAULT "", package TEXT DEFAULT "", status TEXT DEFAULT "Active", expiry TEXT DEFAULT "", created_at TEXT NOT NULL)')
@@ -97,7 +106,11 @@ with app.app_context(): init_db()
 
 def get_plan_duration(plan): return {'1hour':'1h','2hours':'2h','4hours':'4h','12hours':'12h','24hours':'1d','Weekly':'7d','Monthly':'30d'}.get(plan, '1d')
 
+# ===== NO MIKROTIK MODE - APPROVE WITHOUT ROUTER =====
 def create_mikrotik_user(username, password, plan):
+    if not HAS_MIKROTIK:
+        print(f"[NO MIKROTIK MODE] Approved {username} - No router yet, customer uses WiFi password")
+        return True
     try:
         from routeros_api import RouterOsApiPool
         pool = RouterOsApiPool(MIKROTIK_HOST, username=MIKROTIK_USER, password=MIKROTIK_PASS, plaintext_login=True); api = pool.get_api()
@@ -108,7 +121,6 @@ def create_mikrotik_user(username, password, plan):
 
 def make_user_pass(phone): return "SIG" + str(random.randint(1000,9999)), ''.join(random.choices(string.digits, k=4))
 
-# ===== FULLY AUTO HELPDESK =====
 def auto_ticket(phone, issue):
     try:
         db = get_db()
@@ -126,6 +138,7 @@ def auto_approve_payment(payment_id):
     username, password = make_user_pass(row['phone']); hrs = {'1hour':1,'2hours':2,'4hours':4,'12hours':12,'24hours':24,'Weekly':24*7,'Monthly':24*30}.get(row['plan'], 24)
     expires = (now_ke() + timedelta(hours=hrs)).strftime('%Y-%m-%d %H:%M')
     ok = create_mikrotik_user(username, password, row['plan'])
+    # In NO-MIKROTIK mode, ok is always True, so NO fake ticket
     if not ok:
         auto_ticket(row['phone'], f"Paid KSH {row['amount']} for {row['plan']} but MikroTik failed to create user {username}")
     db.execute("UPDATE payments SET status='PAID', username=?, password=?, expires=? WHERE id=?", (username, password, expires, payment_id))
@@ -141,7 +154,7 @@ def delayed_auto_approve(payment_id, delay=10):
         with app.app_context(): print(f"[AUTO TIMER] {auto_approve_payment(payment_id)}")
     threading.Thread(target=run, daemon=True).start()
 
-# ===== AUTO FIX + AUTO RECONNECT - RUNS EVERY 60 SECONDS =====
+# ===== AUTO FIX - CLOSES OLD FAKE TICKETS =====
 def auto_fix_tickets():
     while True:
         try:
@@ -149,43 +162,22 @@ def auto_fix_tickets():
             time.sleep(60)
             with app.app_context():
                 db = get_db()
-                # 1. Auto-create ticket for any PENDING payment stuck > 2 minutes
-                for p in db.execute("SELECT * FROM payments WHERE status='PENDING'").fetchall():
-                    try:
-                        paid_at = datetime.fromisoformat(str(p['created_at']))
-                        if (now_ke() - paid_at).total_seconds() > 120:
-                            auto_ticket(p['phone'], f"Paid KSH {p['amount']} for {p['plan']} but still PENDING after 2 mins - auto reconnecting")
-                    except: pass
-                # 2. Fix all Open tickets
                 tickets = db.execute("SELECT * FROM tickets WHERE status='Open'").fetchall()
                 for t in tickets:
                     phone = t['phone']
-                    print(f"[AUTO-FIX] Trying {phone} - {t['issue']}")
                     pay = db.execute("SELECT * FROM payments WHERE phone=? ORDER BY id DESC LIMIT 1", (phone,)).fetchone()
                     if not pay:
+                        continue
+                    # If payment already PAID, just close ticket - no MikroTik retry in No-MikroTik mode
+                    if pay['status'] == 'PAID':
+                        db.execute("UPDATE tickets SET status='Closed' WHERE id=?", (t['id'],)); db.commit()
+                        print(f"[AUTO-FIX] Closed old ticket for {phone} - payment already PAID")
                         continue
                     if pay['status'] != 'PAID':
                         r = auto_approve_payment(pay['id'])
                         if r:
                             db.execute("UPDATE tickets SET status='Closed' WHERE id=?", (t['id'],)); db.commit()
                             print(f"[AUTO-FIX] Fixed {phone} - approved {r[0]}")
-                            continue
-                    if pay['status'] == 'PAID' and pay['username']:
-                        ok = create_mikrotik_user(pay['username'], pay['password'], pay['plan'])
-                        if ok:
-                            db.execute("UPDATE tickets SET status='Closed' WHERE id=?", (t['id'],)); db.commit()
-                            print(f"[AUTO-FIX] Fixed {phone} - recreated MikroTik user {pay['username']}")
-                            continue
-                    try:
-                        exp = datetime.strptime(pay['expires'], '%Y-%m-%d %H:%M')
-                        if exp < now_ke():
-                            new_exp = (now_ke() + timedelta(hours=2)).strftime('%Y-%m-%d %H:%M')
-                            db.execute("UPDATE payments SET expires=? WHERE id=?", (new_exp, pay['id']))
-                            db.execute("UPDATE customers SET expiry=? WHERE phone=?", (new_exp, phone))
-                            create_mikrotik_user(pay['username'], pay['password'], pay['plan'])
-                            db.execute("UPDATE tickets SET status='Closed' WHERE id=?", (t['id'],)); db.commit()
-                            print(f"[AUTO-FIX] Fixed {phone} - extended to {new_exp}")
-                    except: pass
         except Exception as e:
             print("auto-fix error", e)
 
@@ -210,9 +202,12 @@ def get_dashboard_real_data():
             if exp > now: online_now += 1
             if now <= exp <= now + timedelta(days=3): expiring.append({'name':r['phone'],'username':r['phone'],'phone':r['phone'],'expiry':r['expires'],'package':r['plan']})
         except: pass
-    try:
-        import socket; s=socket.socket(); s.settimeout(1); s.connect((MIKROTIK_HOST,8728)); s.close(); router_status="MikroTik: Online ✅"
-    except: router_status="MikroTik: Offline / Unreachable ⚠️"
+    if not HAS_MIKROTIK:
+        router_status = "No MikroTik Yet - Manual WiFi Mode ✅"
+    else:
+        try:
+            import socket; s=socket.socket(); s.settimeout(1); s.connect((MIKROTIK_HOST,8728)); s.close(); router_status="MikroTik: Online ✅"
+        except: router_status="MikroTik: Offline / Unreachable ⚠️"
     return labels, data, expiring, online_now, router_status
 
 def daraja_token():
@@ -318,7 +313,7 @@ def add_router():
 
 @app.route('/packages')
 @login_required
-def packages(): return render_template('packages.html',packages=get_db().execute('SELECT * FROM packages ORDER BY id DESC').fetchall())
+def packages(): return render_template('packages.html',packages=get_db().execute('SELECT * FROM packages ORDER BY price ASC').fetchall())
 
 @app.route('/packages/add',methods=['GET','POST'])
 @login_required
@@ -366,6 +361,16 @@ def add_invoice():
         db=get_db(); db.execute('INSERT INTO invoices (customer_id,amount,due_date,status,created_at) VALUES (?,?,?,?,?)',(int(request.form.get('customer_id')),float(request.form.get('amount',0) or 0),request.form.get('due_date',''),'Unpaid',now_ke().isoformat(timespec='seconds'))); db.commit(); return redirect(url_for('invoices'))
     return render_template('add_invoice.html',customers=get_db().execute('SELECT id,name FROM customers ORDER BY name').fetchall())
 
+@app.route('/invoices/delete/<int:inv_id>', methods=['POST'])
+@login_required
+def delete_invoice(inv_id):
+    db=get_db(); db.execute('DELETE FROM invoices WHERE id=?', (inv_id,)); db.commit(); flash('Invoice deleted.','success'); return redirect(url_for('invoices'))
+
+@app.route('/invoices/mark-paid/<int:inv_id>', methods=['POST'])
+@login_required
+def mark_invoice_paid(inv_id):
+    db=get_db(); db.execute("UPDATE invoices SET status='Paid' WHERE id=?", (inv_id,)); db.commit(); flash('Invoice marked as Paid.','success'); return redirect(url_for('invoices'))
+
 @app.route('/portal')
 def portal(): return render_template('portal.html',mpesa_number=MPESA_NUMBER,packages=get_db().execute('SELECT * FROM packages WHERE status="Active" ORDER BY price ASC').fetchall())
 
@@ -398,7 +403,6 @@ def daraja_callback():
 def api_check():
     row=get_db().execute("SELECT * FROM payments WHERE phone=? AND amount=? ORDER BY id DESC LIMIT 1",(request.args.get('phone',''),float(request.args.get('amount',0) or 0))).fetchone()
     if row and row['status']=='PAID': return jsonify({"status":"PAID","username":row['username'],"password":row['password'],"expires":row['expires'],"plan":row['plan'],"hotspot_url":MIKROTIK_HOTSPOT_URL})
-    # If still PENDING and customer is checking, auto-create ticket so auto-fix will handle it
     if row and row['status']=='PENDING':
         try:
             paid_at = datetime.fromisoformat(str(row['created_at']))
@@ -489,8 +493,84 @@ def helpdesk():
 @login_required
 def close_ticket(tid): db=get_db(); db.execute("UPDATE tickets SET status='Closed' WHERE id=?",(tid,)); db.commit(); return redirect(url_for('helpdesk'))
 
+# ===== PROFESSIONAL SUPPORT CHECKER - CHECKS DB + GENERATES PROFESSIONAL REPLY =====
+@app.route('/support/check', methods=['GET','POST'])
+@login_required
+def support_check():
+    result = None
+    phone = ""
+    complaint = ""
+    if request.method == 'POST':
+        phone = request.form.get('phone','').strip()
+        complaint = request.form.get('complaint','')
+        phone_clean = phone.replace('+254','0').replace(' ','')
+        last9 = phone_clean[-9:] if len(phone_clean) >= 9 else phone_clean
+        db = get_db()
+        payments = db.execute('SELECT * FROM payments WHERE phone LIKE ? ORDER BY id DESC LIMIT 3', ('%'+last9,)).fetchall()
+        customer = db.execute('SELECT * FROM customers WHERE phone LIKE ? ORDER BY id DESC LIMIT 1', ('%'+last9,)).fetchone()
+        vouchers = []
+        try:
+            # vouchers table has no phone column in old DB, so try payments for code
+            vouchers = db.execute('SELECT * FROM payments WHERE phone LIKE ? AND status="PAID" ORDER BY id DESC LIMIT 3', ('%'+last9,)).fetchall()
+        except: pass
+        invoices = db.execute('SELECT invoices.* FROM invoices JOIN customers ON invoices.customer_id=customers.id WHERE customers.phone LIKE ? ORDER BY invoices.id DESC LIMIT 5', ('%'+last9,)).fetchall() if has_table('invoices') else []
+
+        reply = ""
+        verdict = ""
+        code_txt = f"{payments[0]['username']} / {payments[0]['password']}" if payments and payments[0]['username'] else "Not found - check payments"
+        if complaint == "paid_not_reflecting":
+            if payments and payments[0]['status'] == 'PAID':
+                verdict = "✅ VERIFIED: Payment Found in DB"
+                reply = f"Hello, thank you for reaching out to SignalMax. We have confirmed your payment of KSH {payments[0]['amount']} for {payments[0]['plan']} was received successfully. Your account is now active. Your access code is: {code_txt}. Please reconnect to SignalMax WiFi and enter the code. Let us know if you still face any issue."
+            elif payments:
+                verdict = "⏳ Payment Found But Still PENDING"
+                reply = f"Hello, thank you for contacting SignalMax. We can see your payment of KSH {payments[0]['amount']} for {payments[0]['plan']} is in our system and is being processed. Please wait 2 minutes and reconnect to SignalMax WiFi. If it still does not work, please share your M-Pesa confirmation message so we can activate you manually."
+            else:
+                verdict = "⚠️ NO PAYMENT FOUND IN DB"
+                reply = f"Hello, thank you for contacting SignalMax. We have checked our system for {phone} and we could not find a payment record at the moment. Could you please share your M-Pesa confirmation message / code so we can verify with our records? Once verified, we will activate your package immediately. Thank you for your patience."
+        elif complaint == "cannot_connect":
+            if customer and customer['status'] == 'Active':
+                verdict = "✅ Customer is Active - Connection Issue"
+                reply = "Hello, thank you for contacting us. Your account is active and in good standing. Please try these steps: 1. Forget the SignalMax WiFi network on your phone, 2. Reconnect and enter your code again, 3. Restart your phone. If the issue persists, please share a screenshot of the error you see and we will assist you further."
+            else:
+                verdict = "⚠️ Account Inactive / Expired"
+                reply = "Hello, thank you for reaching out. We checked your account and it appears your current package has expired or is inactive. To continue enjoying SignalMax, please renew your package via M-Pesa. Let us know which package you would like and we will guide you."
+        elif complaint == "voucher_not_working":
+            reply = f"Hello, thank you for reporting this. We have checked your code for {phone}. Your correct code is: {code_txt}. Please ensure you are typing it exactly as shown, with capital letters. If it still shows invalid, please share a screenshot and we will reset it for you."
+            verdict = "🔑 Voucher Checked in DB"
+        elif complaint == "slow":
+            reply = "Hello, thank you for your feedback. We are sorry you are experiencing slow speeds. Could you please confirm: 1. How many devices are connected? 2. Are you near the router? Please try disconnecting other devices and reconnecting one device to test. Our team is monitoring the network and we will optimize your connection."
+            verdict = "📶 Speed Issue - Needs Check"
+        elif complaint == "forgot_code":
+            reply = f"Hello, no worries. We have retrieved your details. Your username and password is: {code_txt}. Please use this to reconnect. Thank you for choosing SignalMax."
+            verdict = "🔑 Code Retrieved from DB"
+        elif complaint == "change_plan":
+            reply = "Hello, thank you for contacting SignalMax. Yes, you can upgrade your package at any time. Please let us know which package you would like to move to - 24 Hours (KSH 40), Weekly (KSH 300), or Monthly (KSH 900) - and we will guide you on the payment process."
+            verdict = "🔄 Plan Change Request"
+        elif complaint == "refund":
+            if payments:
+                reply = f"Hello, thank you for reaching out. We understand your concern regarding your payment of KSH {payments[0]['amount']}. We have forwarded your request to our billing team for review. Please share your M-Pesa code and the reason for the refund request, and we will get back to you within 24 hours."
+            else:
+                reply = "Hello, thank you for contacting us. We checked our records and could not find a payment for this number. Could you please share your M-Pesa confirmation message so we can verify your request?"
+            verdict = "💰 Refund Request"
+        elif complaint == "wrong_number":
+            reply = "Hello, thank you for informing us. If you sent money to the wrong number, please share the M-Pesa confirmation message with the transaction code, the wrong number, and the correct number. We will check with our records and guide you on the reversal process with Safaricom."
+            verdict = "📱 Wrong Number Payment"
+        elif complaint == "blocked":
+            reply = "Hello, thank you for contacting us. We have checked your account. If your number was blocked, it may be due to misuse or expiry. Please share your number and we will review and unblock you if eligible."
+            verdict = "🚫 Blocked Number Check"
+        elif complaint == "add_device":
+            reply = "Hello, thank you for contacting SignalMax. Your package is for one device at a time. If you want to connect another device, please disconnect the first device, or let us know if you want to upgrade to a package that supports more devices."
+            verdict = "📱 Add Device Request"
+        else:
+            reply = "Hello, thank you for contacting SignalMax. We have received your message and our team is looking into it. We will get back to you shortly."
+            verdict = "ℹ️ General Inquiry"
+
+        result = {'verdict': verdict, 'reply': reply, 'payments': payments, 'customer': customer, 'vouchers': vouchers, 'invoices': invoices, 'phone': phone}
+    return render_template('support_check.html', result=result, phone=phone, complaint=complaint)
+
 @app.route('/api/health')
-def health(): return jsonify({'status':'success','app':'SignalMax','auto_approve':AUTO_APPROVE})
+def health(): return jsonify({'status':'success','app':'SignalMax','auto_approve':AUTO_APPROVE,'has_mikrotik':HAS_MIKROTIK})
 
 @app.route('/settings')
 @login_required

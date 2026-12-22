@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>🎧 SignalMax Professional Support</h2>
+<p style="color:#666">Type phone, pick complaint, system checks DB and gives you professional reply to copy.</p>
+<form method="POST">
+  <label>Customer Phone:</label><br>
+  <input name="phone" value="{{ phone }}" placeholder="0725661226" required style="padding:12px;width:100%;max-width:350px"><br><br>
+  <label>What is customer complaining about?</label><br>
+  <select name="complaint" style="padding:12px;width:100%;max-width:370px">
+    <option value="paid_not_reflecting" {% if complaint=='paid_not_reflecting' %}selected{% endif %}>1. Nimelipa lakini haijaingia</option>
+    <option value="cannot_connect" {% if complaint=='cannot_connect' %}selected{% endif %}>2. WiFi haifanyi / Can't Connect</option>
+    <option value="voucher_not_working" {% if complaint=='voucher_not_working' %}selected{% endif %}>3. Code / Voucher haifanyi</option>
+    <option value="slow" {% if complaint=='slow' %}selected{% endif %}>4. WiFi ni slow</option>
+    <option value="forgot_code" {% if complaint=='forgot_code' %}selected{% endif %}>5. Nimesahau password yangu</option>
+    <option value="change_plan" {% if complaint=='change_plan' %}selected{% endif %}>6. Nataka ku-change plan</option>
+    <option value="refund" {% if complaint=='refund' %}selected{% endif %}>7. Nataka refund</option>
+    <option value="wrong_number" {% if complaint=='wrong_number' %}selected{% endif %}>8. Nimetuma kwa namba wrong</option>
+    <option value="blocked" {% if complaint=='blocked' %}selected{% endif %}>9. Namba yangu ime-blockiwa</option>
+    <option value="add_device" {% if complaint=='add_device' %}selected{% endif %}>10. Nataka ku-add device ingine</option>
+  </select><br><br>
+  <button type="submit" style="padding:12px 20px;background:#00c853;color:white;border:none;border-radius:8px;font-weight:bold">CHECK DB + GENERATE REPLY</button>
+</form>
+
+{% if result %}
+<hr>
+<h3>{{ result.verdict }}</h3>
+<p><b>DB Truth:</b> Payments Found: {{ result.payments|length }} | Customer: {{ result.customer.status if result.customer else 'Not Found' }} | Plan: {{ result.customer.package if result.customer else '-' }}</p>
+{% for p in result.payments %}
+<p>💰 KSH {{ p.amount }} - {{ p.plan }} - {{ p.status }} - {{ p.created_at }} - Code: {{ p.username }} / {{ p.password }}</p>
+{% endfor %}
+<h4>📋 Copy this professional reply to customer:</h4>
+<textarea id="replyBox" rows="6" style="width:100%;padding:12px">{{ result.reply }}</textarea><br>
+<button onclick="navigator.clipboard.writeText(document.getElementById('replyBox').value);alert('Copied!')" style="padding:10px 18px;margin-top:8px">📋 Copy Reply</button>
+{% endif %}
+{% endblock %}
