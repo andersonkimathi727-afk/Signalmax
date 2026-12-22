@@ -124,13 +124,12 @@ fetch('/api/account-status?t='+Date.now()).then(r=>r.json()).then(d=>{let u=d.us
 <button onclick="quickAsk('Nimesahau password yangu')">Nimesahau password</button>
 <button onclick="quickAsk('Voucher yangu haifanyi')">Voucher haifanyi</button>
 <button onclick="quickAsk('Nataka ku-change plan')">Change plan</button>
-<button onclick="quickAsk('Nataka refund')">Refund</button>
 </div>
 <div style="display:flex;gap:6px;padding:10px;background:#111"><input id="aiInput" placeholder="Write your problem... e.g 0725661226, 40" style="flex:1;width:auto;margin:0;padding:11px" onkeydown="if(event.key=='Enter')sendAI()"><button onclick="sendAI()" style="width:auto;margin:0;padding:11px 16px;background:#00c853;font-weight:bold">Send</button></div>
 </div>
 <script>
 let aiPhone='';
-function toggleAI(){let b=document.getElementById('aiBox');b.style.display=b.style.display=='none'?'block':'none';if(b.style.display=='block'&&!aiMsgs.innerHTML)aiSay("Hello 👋 Welcome to SIGNALMAX WIFI.<br>I'm connected to our system, I can check your payment for real.<br><br>Tap one below or type your problem:<br>1. Nimelipa lakini WiFi haifanyi<br>2. STK push not coming<br>3. Voucher not working<br>4. Internet is slow<br>5. Forgot password<br>6. Change plan / Refund<br><br>Send your phone number you paid with. Example: <b>0725661226, 40</b> 👇");}
+function toggleAI(){let b=document.getElementById('aiBox');b.style.display=b.style.display=='none'?'block':'none';if(b.style.display=='block'&&!aiMsgs.innerHTML)aiSay("Hello 👋 Welcome to SIGNALMAX WIFI: How can I help you please?");}
 function aiSay(t){aiMsgs.innerHTML+='<div style="background:#062b16;border:1px solid #00ff6a;border-radius:10px;padding:9px;margin:7px 0">'+t+'</div>';aiMsgs.scrollTop=aiMsgs.scrollHeight;}
 function userSay(t){aiMsgs.innerHTML+='<div style="background:#fff;color:#000;border-radius:10px;padding:9px;margin:7px 0;text-align:right">'+t+'</div>';aiMsgs.scrollTop=aiMsgs.scrollHeight;}
 function quickAsk(text){document.getElementById('aiInput').value=text;sendAI();}
@@ -139,21 +138,16 @@ async function sendAI(){
   let txt=aiInput.value.trim();if(!txt)return;
   userSay(txt);aiInput.value='';
   let pm=txt.match(/0[17]\d{8}/);if(pm)aiPhone=pm[0];
-  // If user only typed a complaint without phone, and we already know phone, append it
   let msgToSend = txt;
   if(aiPhone && !pm) msgToSend = txt + " | Phone: " + aiPhone;
-
   aiSay("Checking in system... ⏳");
   try{
     let res=await fetch('/api/customer-support',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msgToSend, phone:aiPhone})});
     let data=await res.json();
-    // Remove the "Checking..." bubble and show real reply
     let msgs = aiMsgs.querySelectorAll('div');
     if(msgs.length) msgs[msgs.length-1].remove();
     aiSay(data.reply);
-    // If DB found a code, auto-fill login boxes
     if(data.username){document.getElementById('loginUser').value=data.username;document.getElementById('loginPass').value=data.password;}
-    // If no payment found, save as ticket for admin
     if(!data.found) saveTicket(msgToSend);
   }catch(e){
     let msgs = aiMsgs.querySelectorAll('div');
