@@ -108,11 +108,26 @@ def create_mikrotik_user(username, password, plan):
 
 def make_user_pass(phone): return "SIG" + str(random.randint(1000,9999)), ''.join(random.choices(string.digits, k=4))
 
+# ===== FULLY AUTO HELPDESK =====
+def auto_ticket(phone, issue):
+    try:
+        db = get_db()
+        exists = db.execute("SELECT id FROM tickets WHERE phone=? AND issue=? AND created_at > ?", (phone, issue, (now_ke() - timedelta(hours=1)).isoformat(timespec='seconds'))).fetchone()
+        if not exists:
+            db.execute("INSERT INTO tickets (name,phone,issue,status,created_at) VALUES (?,?,?,?,?)", (phone, phone, issue, 'Open', now_ke().isoformat(timespec='seconds')))
+            db.commit()
+            print(f"[AUTO TICKET] {phone} - {issue}")
+    except Exception as e:
+        print("ticket error", e)
+
 def auto_approve_payment(payment_id):
     db = get_db(); row = db.execute("SELECT * FROM payments WHERE id=?", (payment_id,)).fetchone()
     if not row or row['status'] == 'PAID': return None
     username, password = make_user_pass(row['phone']); hrs = {'1hour':1,'2hours':2,'4hours':4,'12hours':12,'24hours':24,'Weekly':24*7,'Monthly':24*30}.get(row['plan'], 24)
-    expires = (now_ke() + timedelta(hours=hrs)).strftime('%Y-%m-%d %H:%M'); create_mikrotik_user(username, password, row['plan'])
+    expires = (now_ke() + timedelta(hours=hrs)).strftime('%Y-%m-%d %H:%M')
+    ok = create_mikrotik_user(username, password, row['plan'])
+    if not ok:
+        auto_ticket(row['phone'], f"Paid KSH {row['amount']} for {row['plan']} but MikroTik failed to create user {username}")
     db.execute("UPDATE payments SET status='PAID', username=?, password=?, expires=? WHERE id=?", (username, password, expires, payment_id))
     db.execute("INSERT INTO transactions (customer_id,amount,reference,description,status,created_at) VALUES (NULL,?,?,?,'Completed',?)", (row['amount'], f"TILL {row['phone']}", f"SIGNALMAX {row['plan']} - {username}", now_ke().isoformat(timespec='seconds')))
     exists = db.execute("SELECT id FROM customers WHERE phone=?", (row['phone'],)).fetchone()
@@ -125,6 +140,56 @@ def delayed_auto_approve(payment_id, delay=10):
         import time; time.sleep(delay)
         with app.app_context(): print(f"[AUTO TIMER] {auto_approve_payment(payment_id)}")
     threading.Thread(target=run, daemon=True).start()
+
+# ===== AUTO FIX + AUTO RECONNECT - RUNS EVERY 60 SECONDS =====
+def auto_fix_tickets():
+    while True:
+        try:
+            import time
+            time.sleep(60)
+            with app.app_context():
+                db = get_db()
+                # 1. Auto-create ticket for any PENDING payment stuck > 2 minutes
+                for p in db.execute("SELECT * FROM payments WHERE status='PENDING'").fetchall():
+                    try:
+                        paid_at = datetime.fromisoformat(str(p['created_at']))
+                        if (now_ke() - paid_at).total_seconds() > 120:
+                            auto_ticket(p['phone'], f"Paid KSH {p['amount']} for {p['plan']} but still PENDING after 2 mins - auto reconnecting")
+                    except: pass
+                # 2. Fix all Open tickets
+                tickets = db.execute("SELECT * FROM tickets WHERE status='Open'").fetchall()
+                for t in tickets:
+                    phone = t['phone']
+                    print(f"[AUTO-FIX] Trying {phone} - {t['issue']}")
+                    pay = db.execute("SELECT * FROM payments WHERE phone=? ORDER BY id DESC LIMIT 1", (phone,)).fetchone()
+                    if not pay:
+                        continue
+                    if pay['status'] != 'PAID':
+                        r = auto_approve_payment(pay['id'])
+                        if r:
+                            db.execute("UPDATE tickets SET status='Closed' WHERE id=?", (t['id'],)); db.commit()
+                            print(f"[AUTO-FIX] Fixed {phone} - approved {r[0]}")
+                            continue
+                    if pay['status'] == 'PAID' and pay['username']:
+                        ok = create_mikrotik_user(pay['username'], pay['password'], pay['plan'])
+                        if ok:
+                            db.execute("UPDATE tickets SET status='Closed' WHERE id=?", (t['id'],)); db.commit()
+                            print(f"[AUTO-FIX] Fixed {phone} - recreated MikroTik user {pay['username']}")
+                            continue
+                    try:
+                        exp = datetime.strptime(pay['expires'], '%Y-%m-%d %H:%M')
+                        if exp < now_ke():
+                            new_exp = (now_ke() + timedelta(hours=2)).strftime('%Y-%m-%d %H:%M')
+                            db.execute("UPDATE payments SET expires=? WHERE id=?", (new_exp, pay['id']))
+                            db.execute("UPDATE customers SET expiry=? WHERE phone=?", (new_exp, phone))
+                            create_mikrotik_user(pay['username'], pay['password'], pay['plan'])
+                            db.execute("UPDATE tickets SET status='Closed' WHERE id=?", (t['id'],)); db.commit()
+                            print(f"[AUTO-FIX] Fixed {phone} - extended to {new_exp}")
+                    except: pass
+        except Exception as e:
+            print("auto-fix error", e)
+
+threading.Thread(target=auto_fix_tickets, daemon=True).start()
 
 def get_dashboard_real_data():
     db = get_db(); now = now_ke()
@@ -333,7 +398,24 @@ def daraja_callback():
 def api_check():
     row=get_db().execute("SELECT * FROM payments WHERE phone=? AND amount=? ORDER BY id DESC LIMIT 1",(request.args.get('phone',''),float(request.args.get('amount',0) or 0))).fetchone()
     if row and row['status']=='PAID': return jsonify({"status":"PAID","username":row['username'],"password":row['password'],"expires":row['expires'],"plan":row['plan'],"hotspot_url":MIKROTIK_HOTSPOT_URL})
+    # If still PENDING and customer is checking, auto-create ticket so auto-fix will handle it
+    if row and row['status']=='PENDING':
+        try:
+            paid_at = datetime.fromisoformat(str(row['created_at']))
+            if (now_ke() - paid_at).total_seconds() > 60:
+                auto_ticket(row['phone'], f"Customer checking - Paid KSH {row['amount']} for {row['plan']} but still PENDING")
+        except: pass
     return jsonify({"status":"PENDING"})
+
+@app.route('/api/report-issue', methods=['POST'])
+def report_issue():
+    data = request.get_json(force=True, silent=True) or {}
+    phone = str(data.get('phone','')).strip()
+    issue = str(data.get('issue','')).strip()
+    if not phone or not issue:
+        return jsonify({"ok": False, "message": "Phone and issue needed"})
+    auto_ticket(phone, issue)
+    return jsonify({"ok": True, "message": "Report received, auto-fixing in 60 seconds. Just reconnect your WiFi."})
 
 @app.route('/api/simulate-payment',methods=['POST'])
 def simulate_payment():
