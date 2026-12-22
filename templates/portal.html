@@ -39,12 +39,14 @@ button{width:82%;display:block;margin:12px auto;padding:12px;border:0;border-rad
 .resultBox b{font-size:18px;color:#00a651}
 .modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:#000;z-index:999;justify-content:center;align-items:center;padding:15px}
 .modal-overlay.show{display:flex}
-.modal-box{background:#000;border:2px solid #00ff6a;border-radius:14px;padding:20px 14px;width:100%;max-width:420px;position:relative;text-align:center}
+.modal-box{background:#000;border:2px solid #ffffff;border-radius:14px;padding:20px 14px;width:100%;max-width:420px;position:relative;text-align:center}
 .modal-box h2{font-size:22px;margin-bottom:6px;color:#fff}
 .modal-box p{font-size:14px;color:#ccc}
 .close-btn{position:absolute;top:8px;right:12px;background:none;border:none;color:#fff;font-size:26px;font-weight:bold;width:auto;margin:0;padding:0;cursor:pointer}
 .modal-box input{width:100%;margin:12px 0}
 .modal-box button{width:100%;margin:8px 0}
+/* SMALL PAY BUTTON - ONLY INSIDE POPUP */
+.modal-box .activate{width:140px !important;padding:8px 0 !important;font-size:14px !important;border-radius:20px !important;display:block;margin:10px auto 0 auto !important}
 .pay-result{display:none;background:#e8fff0;color:#000;border-radius:8px;padding:14px;margin:10px 0;text-align:center}
 .pay-result b{font-size:18px;color:#00a651}
 </style>
@@ -105,7 +107,9 @@ function buy(p,pr,el){
 pkg=p;price=pr;
 document.querySelectorAll('.pkg').forEach(x=>x.classList.remove('active'));
 if(el) el.classList.add('active');
-document.getElementById('selected').innerText=p+' - KSH:'+pr+'/-';
+let displayName = p;
+if(p.toLowerCase().includes('weekly')) displayName = 'Weekly Package';
+document.getElementById('selected').innerText = displayName + ' SH:' + pr;
 document.getElementById('payStatus').innerText='';
 document.getElementById('payResult').style.display='none';
 document.getElementById('payModal').classList.add('show');
