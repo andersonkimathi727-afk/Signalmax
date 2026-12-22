@@ -93,7 +93,7 @@ table{width:100%;border-collapse:collapse;margin-top:10px}th,td{padding:10px;tex
 <div class="live-item"><div class="dot" style="background:#dbeafe">👥</div><div><b>No recent activity</b><br><span style="color:#64748b">New logins, payments and vouchers will appear here.</span></div></div>
 <div class="live-item"><div class="dot" style="background:#dcfce7">✅</div><div><b>Waiting for events...</b><br><span style="color:#64748b">System is monitoring...</span></div></div>
 </div>
-<div class="empty">📶<br><b>No activity yet</b><br><small>Activity will update automatically</small></div>
+<div class="empty" id="noActivity">📶<br><b>No activity yet</b><br><small>Activity will update automatically</small></div>
 </div>
 </div>
 
@@ -160,7 +160,10 @@ async function loadStats(){
     document.getElementById('online').innerText = d.online_now;
     document.getElementById('routers').innerText = d.total_routers;
     document.getElementById('approveBtn').innerText = '✅ Approve Payments ('+d.pending+')';
+    let noBox = document.getElementById('noActivity');
     if(d.payments && d.payments.length>0){
+      // PAYMENTS EXIST -> HIDE "No activity yet"
+      if(noBox) noBox.style.display='none';
       let html='';
       d.payments.slice(0,3).forEach(p=>{
         html+=`<div class="live-item"><div class="dot" style="background:${p.status=='PAID'?'#dcfce7':'#fef9c3'}">${p.status=='PAID'?'✅':'⏳'}</div><div><b>${p.phone} paid KSH ${p.amount} - ${p.plan}</b><br><span style="color:#64748b">${p.username||''} • ${(p.created_at||'').slice(0,16)}</span></div></div>`;
@@ -171,6 +174,11 @@ async function loadStats(){
         txnHtml+=`<tr><td>${p.phone}</td><td>${p.plan} - ${p.username||''}</td><td>KSH ${p.amount}</td><td><span class="badge ${p.status=='PAID'?'g':'y'}">${p.status}</span></td><td>${(p.created_at||'').slice(0,16)}</td><td>👁️</td></tr>`;
       });
       document.getElementById('txnTable').innerHTML=txnHtml;
+    } else {
+      // NO PAYMENTS -> SHOW "No activity yet" AGAIN
+      if(noBox) noBox.style.display='block';
+      document.getElementById('activity').innerHTML='<div class="live-item"><div class="dot" style="background:#dbeafe">👥</div><div><b>No recent activity</b><br><span style="color:#64748b">New logins, payments and vouchers will appear here.</span></div></div><div class="live-item"><div class="dot" style="background:#dcfce7">✅</div><div><b>Waiting for events...</b><br><span style="color:#64748b">System is monitoring...</span></div></div>';
+      document.getElementById('txnTable').innerHTML='<tr><th>Customer</th><th>Type</th><th>Amount</th><th>Status</th><th>Date / Time</th><th>Action</th></tr><tr><td colspan="6"><div class="empty">📄<br><b>No transactions found</b><br><small>When payments come in, they will appear here</small></div></td></tr>';
     }
   }catch(e){}
 }
