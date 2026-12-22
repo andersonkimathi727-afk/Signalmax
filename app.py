@@ -1,5 +1,6 @@
 import hmac
 import os
+import re
 import sqlite3
 import random
 import string
@@ -51,7 +52,6 @@ DARAJA_PASSKEY = os.environ.get("DARAJA_PASSKEY", "")
 DARAJA_SHORTCODE = os.environ.get("DARAJA_SHORTCODE", "174379")
 DARAJA_CALLBACK_URL = os.environ.get("DARAJA_CALLBACK_URL", "https://signalmax.onrender.com/api/callback")
 DARAJA_BASE_URL = os.environ.get("DARAJA_BASE_URL", "https://sandbox.safaricom.co.ke")
-# NO MIKROTIK YET - Set to False, when you buy MikroTik set to True in Render Env
 HAS_MIKROTIK = os.environ.get("HAS_MIKROTIK", "false").lower() == "true"
 
 login_manager = LoginManager()
@@ -95,6 +95,12 @@ def init_db():
     db.execute('CREATE TABLE IF NOT EXISTS payments (id INTEGER PRIMARY KEY AUTOINCREMENT, phone TEXT NOT NULL, amount REAL DEFAULT 0, plan TEXT DEFAULT "", status TEXT DEFAULT "PENDING", username TEXT DEFAULT "", password TEXT DEFAULT "", expires TEXT DEFAULT "", created_at TEXT NOT NULL)')
     db.execute('CREATE TABLE IF NOT EXISTS vouchers (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, plan TEXT DEFAULT "", price REAL DEFAULT 0, used INTEGER DEFAULT 0, created_at TEXT NOT NULL)')
     db.execute('CREATE TABLE IF NOT EXISTS tickets (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT DEFAULT "", phone TEXT DEFAULT "", issue TEXT NOT NULL, status TEXT DEFAULT "Open", created_at TEXT NOT NULL)')
+    # Add mpesa_code column for reconnect by M-Pesa code, if missing
+    try:
+        cols = [r[1] for r in db.execute("PRAGMA table_info(payments)").fetchall()]
+        if 'mpesa_code' not in cols:
+            db.execute('ALTER TABLE payments ADD COLUMN mpesa_code TEXT DEFAULT ""')
+    except: pass
     db.commit()
     if db.execute('SELECT COUNT(*) FROM packages').fetchone()[0] == 0:
         now = now_ke().isoformat(timespec='seconds')
@@ -106,10 +112,9 @@ with app.app_context(): init_db()
 
 def get_plan_duration(plan): return {'1hour':'1h','2hours':'2h','4hours':'4h','12hours':'12h','24hours':'1d','Weekly':'7d','Monthly':'30d'}.get(plan, '1d')
 
-# ===== NO MIKROTIK MODE - APPROVE WITHOUT ROUTER =====
 def create_mikrotik_user(username, password, plan):
     if not HAS_MIKROTIK:
-        print(f"[NO MIKROTIK MODE] Approved {username} - No router yet, customer uses WiFi password")
+        print(f"[NO MIKROTIK MODE] Approved {username} - No router yet")
         return True
     try:
         from routeros_api import RouterOsApiPool
@@ -138,7 +143,6 @@ def auto_approve_payment(payment_id):
     username, password = make_user_pass(row['phone']); hrs = {'1hour':1,'2hours':2,'4hours':4,'12hours':12,'24hours':24,'Weekly':24*7,'Monthly':24*30}.get(row['plan'], 24)
     expires = (now_ke() + timedelta(hours=hrs)).strftime('%Y-%m-%d %H:%M')
     ok = create_mikrotik_user(username, password, row['plan'])
-    # In NO-MIKROTIK mode, ok is always True, so NO fake ticket
     if not ok:
         auto_ticket(row['phone'], f"Paid KSH {row['amount']} for {row['plan']} but MikroTik failed to create user {username}")
     db.execute("UPDATE payments SET status='PAID', username=?, password=?, expires=? WHERE id=?", (username, password, expires, payment_id))
@@ -154,7 +158,6 @@ def delayed_auto_approve(payment_id, delay=10):
         with app.app_context(): print(f"[AUTO TIMER] {auto_approve_payment(payment_id)}")
     threading.Thread(target=run, daemon=True).start()
 
-# ===== AUTO FIX - CLOSES OLD FAKE TICKETS =====
 def auto_fix_tickets():
     while True:
         try:
@@ -166,9 +169,7 @@ def auto_fix_tickets():
                 for t in tickets:
                     phone = t['phone']
                     pay = db.execute("SELECT * FROM payments WHERE phone=? ORDER BY id DESC LIMIT 1", (phone,)).fetchone()
-                    if not pay:
-                        continue
-                    # If payment already PAID, just close ticket - no MikroTik retry in No-MikroTik mode
+                    if not pay: continue
                     if pay['status'] == 'PAID':
                         db.execute("UPDATE tickets SET status='Closed' WHERE id=?", (t['id'],)); db.commit()
                         print(f"[AUTO-FIX] Closed old ticket for {phone} - payment already PAID")
@@ -390,12 +391,17 @@ def daraja_callback():
     try:
         stk=data['Body']['stkCallback']
         if stk['ResultCode']==0:
-            phone=""
+            phone=""; mpesa_code=""
             for item in stk.get('CallbackMetadata',{}).get('Item',[]):
                 if item['Name']=='PhoneNumber': phone=str(item['Value'])
+                if item['Name']=='MpesaReceiptNumber': mpesa_code=str(item['Value'])
             if phone.startswith('254'): phone='0'+phone[3:]
             row=get_db().execute("SELECT * FROM payments WHERE phone=? AND status='PENDING' ORDER BY id DESC LIMIT 1",(phone,)).fetchone()
-            if row: auto_approve_payment(row['id'])
+            if row:
+                if mpesa_code:
+                    try: get_db().execute("UPDATE payments SET mpesa_code=? WHERE id=?", (mpesa_code, row['id'])); get_db().commit()
+                    except: pass
+                auto_approve_payment(row['id'])
     except Exception as e: print(e)
     return jsonify({"ResultCode":0,"ResultDesc":"Accepted"})
 
@@ -415,11 +421,43 @@ def api_check():
 def report_issue():
     data = request.get_json(force=True, silent=True) or {}
     phone = str(data.get('phone','')).strip()
-    issue = str(data.get('issue','')).strip()
+    issue = str(data.get('issue','') or data.get('message','')).strip()
     if not phone or not issue:
         return jsonify({"ok": False, "message": "Phone and issue needed"})
     auto_ticket(phone, issue)
     return jsonify({"ok": True, "message": "Report received, auto-fixing in 60 seconds. Just reconnect your WiFi."})
+
+# Portal bot was calling /api/helpdesk-ticket - alias it
+@app.route('/api/helpdesk-ticket', methods=['POST'])
+def api_helpdesk_ticket():
+    data = request.get_json(force=True, silent=True) or {}
+    phone = str(data.get('phone','') or '').strip()
+    msg = str(data.get('message','') or data.get('issue','')).strip()
+    if phone and msg:
+        auto_ticket(phone, msg)
+    return jsonify({"ok": True, "message": "Ticket saved"})
+
+# Portal Reconnect by M-Pesa code
+@app.route('/api/reconnect', methods=['POST'])
+def api_reconnect():
+    data = request.get_json(force=True, silent=True) or {}
+    code = str(data.get('code','')).strip().upper()
+    if not code:
+        return jsonify({"ok": False, "message": "Enter M-Pesa code"})
+    db = get_db()
+    row = None
+    try:
+        row = db.execute("SELECT * FROM payments WHERE mpesa_code=? ORDER BY id DESC LIMIT 1", (code,)).fetchone()
+    except: pass
+    if not row:
+        # Fallback: code might be username
+        row = db.execute("SELECT * FROM payments WHERE username=? ORDER BY id DESC LIMIT 1", (code,)).fetchone()
+    if not row:
+        return jsonify({"ok": False, "message": f"Code {code} not found in DB. Please send your phone number you paid with to Customer Support, or call 0725661226."})
+    if row['status'] != 'PAID':
+        r = auto_approve_payment(row['id'])
+        if r: row = db.execute("SELECT * FROM payments WHERE id=?", (row['id'],)).fetchone()
+    return jsonify({"ok": True, "message": f"Found! Plan {row['plan']} - Username {row['username']} Password {row['password']}", "username": row['username'], "password": row['password'], "plan": row['plan'], "expires": row['expires']})
 
 @app.route('/api/simulate-payment',methods=['POST'])
 def simulate_payment():
@@ -493,7 +531,6 @@ def helpdesk():
 @login_required
 def close_ticket(tid): db=get_db(); db.execute("UPDATE tickets SET status='Closed' WHERE id=?",(tid,)); db.commit(); return redirect(url_for('helpdesk'))
 
-# ===== PROFESSIONAL SUPPORT CHECKER - CHECKS DB + GENERATES PROFESSIONAL REPLY =====
 @app.route('/support/check', methods=['GET','POST'])
 @login_required
 def support_check():
@@ -510,13 +547,10 @@ def support_check():
         customer = db.execute('SELECT * FROM customers WHERE phone LIKE ? ORDER BY id DESC LIMIT 1', ('%'+last9,)).fetchone()
         vouchers = []
         try:
-            # vouchers table has no phone column in old DB, so try payments for code
             vouchers = db.execute('SELECT * FROM payments WHERE phone LIKE ? AND status="PAID" ORDER BY id DESC LIMIT 3', ('%'+last9,)).fetchall()
         except: pass
         invoices = db.execute('SELECT invoices.* FROM invoices JOIN customers ON invoices.customer_id=customers.id WHERE customers.phone LIKE ? ORDER BY invoices.id DESC LIMIT 5', ('%'+last9,)).fetchall() if has_table('invoices') else []
-
-        reply = ""
-        verdict = ""
+        reply = ""; verdict = ""
         code_txt = f"{payments[0]['username']} / {payments[0]['password']}" if payments and payments[0]['username'] else "Not found - check payments"
         if complaint == "paid_not_reflecting":
             if payments and payments[0]['status'] == 'PAID':
@@ -565,9 +599,62 @@ def support_check():
         else:
             reply = "Hello, thank you for contacting SignalMax. We have received your message and our team is looking into it. We will get back to you shortly."
             verdict = "ℹ️ General Inquiry"
-
         result = {'verdict': verdict, 'reply': reply, 'payments': payments, 'customer': customer, 'vouchers': vouchers, 'invoices': invoices, 'phone': phone}
     return render_template('support_check.html', result=result, phone=phone, complaint=complaint)
+
+# ===== PORTAL CUSTOMER SUPPORT - CONNECTED TO DB - PROFESSIONAL REPLIES =====
+@app.route('/api/customer-support', methods=['POST'])
+def api_customer_support():
+    data = request.get_json(force=True, silent=True) or {}
+    msg = str(data.get('message','')).strip()
+    phone_from_client = str(data.get('phone','') or '').strip()
+    m = re.search(r'(0[17]\d{8}|254[17]\d{8})', msg)
+    phone = phone_from_client or (m.group(0) if m else "")
+    if phone.startswith('254'): phone = '0' + phone[3:]
+    db = get_db()
+    pay = None
+    customer = None
+    if phone:
+        last9 = phone[-9:]
+        pay = db.execute("SELECT * FROM payments WHERE phone LIKE ? ORDER BY id DESC LIMIT 1", ('%'+last9,)).fetchone()
+        customer = db.execute("SELECT * FROM customers WHERE phone LIKE ? ORDER BY id DESC LIMIT 1", ('%'+last9,)).fetchone()
+    low = msg.lower()
+    if pay and pay['status'] == 'PAID':
+        if 'slow' in low or 'polepole' in low:
+            reply = f"Hello, thank you for your feedback. Your payment of KSH {pay['amount']} for {pay['plan']} is confirmed and active. For slow speed, please: 1. Move closer to the router, 2. Disconnect other devices, 3. Turn WiFi OFF/ON and reconnect. Our team is monitoring the network. If it continues, please tell us how many devices are connected."
+        elif 'voucher' in low or 'code' in low or 'sahau' in low or 'forgot' in low or 'password' in low:
+            reply = f"Hello, no worries. We have checked your account for {phone}. Your code is: Username {pay['username']} / Password {pay['password']}. Package: {pay['plan']}, Expires: {pay['expires']}. Please type it exactly with capital letters. Thank you for choosing SignalMax."
+        elif 'refund' in low:
+            reply = f"Hello, thank you for reaching out. We understand your concern about your payment of KSH {pay['amount']} for {pay['plan']}. We have forwarded your request to our billing team for review. Please share your M-Pesa confirmation code and reason, and we will get back to you within 24 hours."
+        elif 'change' in low or 'upgrade' in low or 'plan' in low:
+            reply = f"Hello, thank you for contacting SignalMax. Yes, you can change your plan. Your current plan is {pay['plan']}. You can move to 24 Hours (KSH 40), Weekly (KSH 300), or Monthly (KSH 900). Please tell us which one you want and we will guide you on payment."
+        elif 'wrong' in low:
+            reply = "Hello, thank you for informing us. If you sent money to the wrong number, please share the M-Pesa confirmation message with transaction code, the wrong number, and the correct number. We will check our records and guide you on reversal with Safaricom."
+        elif 'stk' in low or 'pin' in low or 'haiji' in low:
+            reply = f"Hello, thank you for contacting us. Your last payment of KSH {pay['amount']} is already confirmed in our system. If STK is not coming for a new payment, please: 1. Use a Safaricom number with enough balance, 2. Restart phone, 3. Tap package again and PAY NOW. Your current code is {pay['username']} / {pay['password']}."
+        else:
+            reply = f"Hello, thank you for reaching out. We have confirmed your payment of KSH {pay['amount']} for {pay['plan']} was received and your account is active. Your code is: Username {pay['username']} / Password {pay['password']}. Please: 1. Forget SignalMax WiFi on your phone, 2. Reconnect and enter the code, 3. Restart phone. If it still does not work, please share a screenshot of the error."
+        return jsonify({"ok": True, "reply": reply, "found": True, "username": pay['username'], "password": pay['password'], "plan": pay['plan']})
+    elif pay and pay['status'] == 'PENDING':
+        reply = f"Hello, thank you for contacting SignalMax. We can see your payment of KSH {pay['amount']} for {pay['plan']} is in our system and is being processed. Please wait 2 minutes and reconnect. If it still does not work, please send your M-Pesa confirmation code so we can activate you manually."
+        return jsonify({"ok": True, "reply": reply, "found": True})
+    elif phone:
+        reply = f"Hello, thank you for contacting SignalMax. We have checked our system for {phone} and could not find a payment record yet. Could you please share your M-Pesa confirmation message / code so we can verify and activate you immediately? Thank you for your patience."
+        return jsonify({"ok": True, "reply": reply, "found": False})
+    else:
+        if 'slow' in low or 'polepole' in low:
+            reply = "Hello, thank you for your feedback. We are sorry you are experiencing slow speeds. Could you please share the phone number you paid with so we can check your account? Also tell us how many devices are connected and if you are near the router."
+        elif 'buy' in low or 'package' in low or 'bei' in low or 'how' in low:
+            reply = "Hello, welcome to SignalMax. To buy: 1. Tap your package above, 2. Enter your M-Pesa number, 3. Tap PAY NOW, 4. Enter your M-Pesa PIN, 5. Wait 30 seconds. Your code will appear here. Which package would you like?"
+        elif 'stk' in low or 'pin' in low:
+            reply = "Hello, for STK not coming: 1. Use a Safaricom number, 2. Make sure you have enough balance, 3. Restart your phone, 4. Tap package again and PAY NOW. If you already paid, please send your phone number you paid with."
+        elif 'voucher' in low:
+            reply = "Hello, for voucher: Please use CAPITAL letters, no spaces, e.g. AB12CD34. Enter it in Voucher recharge above and tap Activate. If it says invalid, please send the code here and the phone number you bought it with."
+        elif 'refund' in low:
+            reply = "Hello, thank you for reaching out. For a refund request, please share the phone number you paid with and your M-Pesa confirmation code. Our billing team will review within 24 hours."
+        else:
+            reply = "Hello, welcome to SignalMax Customer Support. I can check your payment for real. Please send your phone number you paid with and amount. Example: 0725661226, 40. Or tap a quick button above: Nimelipa, WiFi ni slow, Nimesahau password."
+        return jsonify({"ok": True, "reply": reply, "found": False})
 
 @app.route('/api/health')
 def health(): return jsonify({'status':'success','app':'SignalMax','auto_approve':AUTO_APPROVE,'has_mikrotik':HAS_MIKROTIK})
